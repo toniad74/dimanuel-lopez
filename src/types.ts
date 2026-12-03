@@ -75,6 +75,8 @@ export interface LiveEmbedItem {
 export interface UserPhotoNote {
   customTitle?: string;
   note?: string;
+  author?: string;
+  updatedAt?: string;
 }
 
 export type UserNoteMap = Record<string, UserPhotoNote>;

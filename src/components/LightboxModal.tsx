@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  Cloud,
   Download,
   Pause,
   Play,
@@ -11,15 +12,19 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import type { PhotoItem, UserPhotoNote } from '../types';
+import type { CloudStatus } from '../lib/firebaseNotes';
+
+const AUTHOR_STORAGE_KEY = 'album-dimanuel-lopez-author-v1';
 
 interface LightboxModalProps {
   photos: PhotoItem[];
   currentIndex: number;
   initialSlideshow?: boolean;
   note?: UserPhotoNote;
+  cloudStatus: CloudStatus;
   onClose: () => void;
   onChangeIndex: (newIndex: number) => void;
-  onSaveNote: (photoId: string, note: UserPhotoNote) => void;
+  onSaveNote: (photoId: string, note: UserPhotoNote) => Promise<void> | void;
 }
 
 export const LightboxModal: React.FC<LightboxModalProps> = ({
@@ -27,6 +32,7 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
   currentIndex,
   initialSlideshow = false,
   note,
+  cloudStatus,
   onClose,
   onChangeIndex,
   onSaveNote,
@@ -37,6 +43,14 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
   const [intervalSec, setIntervalSec] = useState(4);
   const [editTitle, setEditTitle] = useState(note?.customTitle || photo.title);
   const [editNote, setEditNote] = useState(note?.note || '');
+  const [authorName, setAuthorName] = useState(() => {
+    try {
+      return localStorage.getItem(AUTHOR_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [saving, setSaving] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
 
   useEffect(() => {
@@ -81,13 +95,23 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
     return () => window.clearInterval(timer);
   }, [slideshow, intervalSec, currentIndex, photos.length]);
 
-  const handleSave = () => {
-    onSaveNote(photo.id, {
-      customTitle: editTitle.trim() !== photo.title ? editTitle.trim() : undefined,
-      note: editNote.trim() || undefined,
-    });
-    setSavedBanner(true);
-    window.setTimeout(() => setSavedBanner(false), 2000);
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      if (authorName.trim()) {
+        localStorage.setItem(AUTHOR_STORAGE_KEY, authorName.trim());
+      }
+      await onSaveNote(photo.id, {
+        customTitle: editTitle.trim() !== photo.title ? editTitle.trim() : undefined,
+        note: editNote.trim() || undefined,
+        author: authorName.trim() || undefined,
+        updatedAt: new Date().toISOString(),
+      });
+      setSavedBanner(true);
+      window.setTimeout(() => setSavedBanner(false), 2500);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -215,6 +239,21 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
           <hr style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,0.12)', width: '100%' }} />
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                fontSize: '0.78rem',
+                color: cloudStatus === 'connected' ? '#8fd694' : '#d6cab8',
+              }}
+            >
+              <Cloud size={14} />
+              {cloudStatus === 'connected'
+                ? 'Conectado a la nube · visible para toda la familia'
+                : 'Guardado local en este navegador'}
+            </div>
+
             <label style={{ fontSize: '0.84rem', color: '#c89f65', fontWeight: 600 }}>
               Título personalizado
             </label>
@@ -235,12 +274,38 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
               onChange={(e) => setEditNote(e.target.value)}
             />
 
+            <label style={{ fontSize: '0.84rem', color: '#c89f65', fontWeight: 600, marginTop: '0.15rem' }}>
+              Tu nombre (opcional)
+            </label>
+            <input
+              type="text"
+              className="lb-title-input"
+              placeholder="Ej. Toni, Tío José, Raquel..."
+              value={authorName}
+              onChange={(e) => setAuthorName(e.target.value)}
+            />
+
+            {note?.author && note?.updatedAt && (
+              <div style={{ fontSize: '0.78rem', color: '#b7a995' }}>
+                Última edición por <strong>{note.author}</strong> ·{' '}
+                {new Date(note.updatedAt).toLocaleDateString('es-ES')}
+              </div>
+            )}
+
             <button
               className="lb-btn active"
               style={{ justifyContent: 'center', marginTop: '0.25rem' }}
               onClick={handleSave}
+              disabled={saving}
             >
-              <Save size={15} /> {savedBanner ? '¡Guardado en este navegador!' : 'Guardar recuerdo'}
+              <Save size={15} />{' '}
+              {saving
+                ? 'Guardando...'
+                : savedBanner
+                  ? cloudStatus === 'connected'
+                    ? '¡Guardado para toda la familia!'
+                    : '¡Guardado en este navegador!'
+                  : 'Guardar recuerdo'}
             </button>
           </div>
         </aside>

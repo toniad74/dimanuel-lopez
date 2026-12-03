@@ -8,6 +8,11 @@ import { BiographiesView } from './components/BiographiesView';
 import { OriginsView } from './components/OriginsView';
 import { TributeView } from './components/TributeView';
 import { LightboxModal } from './components/LightboxModal';
+import {
+  savePhotoNoteToCloud,
+  subscribeToPhotoNotes,
+  type CloudStatus,
+} from './lib/firebaseNotes';
 
 type TabId = 'inicio' | 'album' | 'biografias' | 'origenes' | 'homenaje';
 
@@ -32,11 +37,23 @@ export function App() {
     }
   });
 
+  const [cloudStatus, setCloudStatus] = useState<CloudStatus>('unconfigured');
+
   const [lightboxState, setLightboxState] = useState<{
     list: PhotoItem[];
     index: number;
     slideshow: boolean;
   } | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToPhotoNotes(
+      (cloudNotes) => {
+        setNotes(cloudNotes);
+      },
+      (status) => setCloudStatus(status)
+    );
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     try {
@@ -90,7 +107,7 @@ export function App() {
     });
   };
 
-  const handleSaveNote = (photoId: string, updated: UserPhotoNote) => {
+  const handleSaveNote = async (photoId: string, updated: UserPhotoNote) => {
     setNotes((prev) => {
       const next = { ...prev };
       if (!updated.customTitle && !updated.note) {
@@ -100,6 +117,11 @@ export function App() {
       }
       return next;
     });
+    try {
+      await savePhotoNoteToCloud(photoId, updated);
+    } catch (err) {
+      console.error('No se pudo guardar en Firebase:', err);
+    }
   };
 
   const handleExportNotes = () => {
@@ -226,6 +248,7 @@ export function App() {
           currentIndex={lightboxState.index}
           initialSlideshow={lightboxState.slideshow}
           note={notes[lightboxState.list[lightboxState.index].id]}
+          cloudStatus={cloudStatus}
           onClose={() => setLightboxState(null)}
           onChangeIndex={(newIdx) =>
             setLightboxState((prev) => (prev ? { ...prev, index: newIdx } : null))
