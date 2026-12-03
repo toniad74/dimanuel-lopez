@@ -1,0 +1,71 @@
+name: Sincronizar Fuentes Familiares y Publicar en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Se ejecuta automáticamente todos los domingos a las 04:00 UTC
+    - cron: '0 4 * * 0'
+  workflow_dispatch:
+    # Permite lanzar la sincronización manualmente en cualquier momento
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Sincronizar fuentes de Google Sites (Familia Dimanuel)
+        run: npm run sync
+
+      - name: Guardar cambios si hay novedades en las fuentes
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name "Album Familia Bot"
+          git config user.email "actions@users.noreply.github.com"
+          if ! git diff --quiet src/data/liveSources.json; then
+            git add src/data/liveSources.json
+            git commit -m "chore: sincronizar fuentes genealógicas familiares"
+            git push
+          fi
+
+      - name: Compilar aplicación web
+        run: npm run build
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir artefacto para GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Publicar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

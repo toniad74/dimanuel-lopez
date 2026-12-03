@@ -1,0 +1,32 @@
+[
+  {
+    "id": "ano1958",
+    "name": "año1958",
+    "src": "./media/fondos/ano1958.jpg"
+  },
+  {
+    "id": "ano1968",
+    "name": "año1968",
+    "src": "./media/fondos/ano1968.jpg"
+  },
+  {
+    "id": "ano1978",
+    "name": "año1978",
+    "src": "./media/fondos/ano1978.jpg"
+  },
+  {
+    "id": "ano1999",
+    "name": "año1999",
+    "src": "./media/fondos/ano1999.jpg"
+  },
+  {
+    "id": "fondo-nubes-limpio",
+    "name": "fondo-nubes-limpio",
+    "src": "./media/fondos/fondo-nubes-limpio.jpg"
+  },
+  {
+    "id": "fondo-principal",
+    "name": "fondo-principal",
+    "src": "./media/fondos/fondo-principal.jpg"
+  }
+]

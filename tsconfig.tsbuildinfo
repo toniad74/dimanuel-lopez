@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/components/biographiesview.tsx","./src/components/galleryview.tsx","./src/components/homeview.tsx","./src/components/lightboxmodal.tsx","./src/components/originsview.tsx","./src/components/tributeview.tsx","./src/data/familyhistory.ts"],"version":"5.8.3"}
