@@ -15,6 +15,11 @@ import {
   SURNAME_STORIES,
   TIMELINE_MILESTONES,
 } from '../data/familyHistory';
+import {
+  EUROPE_COUNTRIES,
+  EUROPE_MAP_VIEWBOX,
+  PROJECTED_COORDS,
+} from '../data/europeMapPaths';
 import liveSources from '../data/liveSources.json';
 
 interface OriginsViewProps {
@@ -96,72 +101,131 @@ export const OriginsView: React.FC<OriginsViewProps> = ({ onJumpToPhotos }) => {
           </p>
 
           <svg
-            viewBox="0 0 100 100"
+            viewBox={EUROPE_MAP_VIEWBOX}
             style={{
               width: '100%',
               height: 'auto',
-              background: 'linear-gradient(180deg, #f4ece0 0%, #ebe0ce 100%)',
+              background: 'linear-gradient(180deg, #e7dfd1 0%, #ded4c3 100%)',
               borderRadius: '10px',
               border: '1px solid var(--border-strong)',
               marginBottom: '1rem',
+              display: 'block',
             }}
             role="img"
-            aria-label="Mapa estilizado de las rutas familiares desde Suiza, Alsacia y La Mancha hasta Jaén, Granada y el Mediterráneo"
+            aria-label="Mapa geográfico de Europa Occidental con las rutas familiares desde Suiza, Alsacia y La Mancha hasta Jaén, Granada y el Mediterráneo"
           >
-            <g stroke="rgba(156,111,56,0.14)" strokeWidth="0.3">
-              <line x1="0" y1="25" x2="100" y2="25" />
-              <line x1="0" y1="50" x2="100" y2="50" />
-              <line x1="0" y1="75" x2="100" y2="75" />
-              <line x1="25" y1="0" x2="25" y2="100" />
-              <line x1="50" y1="0" x2="50" y2="100" />
-              <line x1="75" y1="0" x2="75" y2="100" />
+            {/* Vintage cartographic graticule */}
+            <g stroke="rgba(122, 92, 54, 0.14)" strokeWidth="0.8" strokeDasharray="3 4">
+              <line x1="0" y1="130" x2="600" y2="130" />
+              <line x1="0" y1="260" x2="600" y2="260" />
+              <line x1="0" y1="390" x2="600" y2="390" />
+              <line x1="150" y1="0" x2="150" y2="520" />
+              <line x1="300" y1="0" x2="300" y2="520" />
+              <line x1="450" y1="0" x2="450" y2="520" />
             </g>
 
-            {/* Stylized silhouette of Iberian Peninsula + France/Alps */}
-            <path
-              d="M 16 56 L 44 52 L 56 54 L 54 64 L 47 73 L 45 81 L 34 86 L 20 84 L 16 74 Z"
-              fill="#fffaf0"
-              stroke="#cbb79b"
-              strokeWidth="0.8"
-            />
-            <path
-              d="M 44 52 L 42 36 L 52 16 L 68 14 L 77 24 L 74 36 L 62 46 L 56 54 Z"
-              fill="#fcf6ea"
-              stroke="#cbb79b"
-              strokeWidth="0.8"
-            />
+            {/* Real Natural Earth 50m Western Europe country polygons */}
+            <g>
+              {EUROPE_COUNTRIES.map((country) => (
+                <path
+                  key={country.id}
+                  d={country.d}
+                  fill={country.highlight ? '#fdf9f0' : '#efe7d8'}
+                  stroke={country.highlight ? '#b89f7d' : '#cbbba3'}
+                  strokeWidth={country.highlight ? 1.1 : 0.75}
+                  strokeLinejoin="round"
+                />
+              ))}
+            </g>
 
-            {/* Migration paths */}
-            <path
-              d="M 69 26 Q 50 44 34 74"
-              fill="none"
-              stroke="#9c6f38"
-              strokeWidth="0.9"
-              strokeDasharray="2 1.5"
-            />
-            <path
-              d="M 63 20 Q 48 42 34 74"
-              fill="none"
-              stroke="#b88b4a"
-              strokeWidth="0.7"
-              strokeDasharray="1.5 1.5"
-            />
-            <path
-              d="M 36 66 L 34 74 M 37 83 L 34 74 M 34 74 L 45 79 M 34 74 L 34 59 M 34 74 Q 44 70 46 68 L 53 57"
-              fill="none"
-              stroke="#7a3b34"
-              strokeWidth="0.75"
-              strokeDasharray="1.5 1.2"
-            />
+            {/* Cartographic sea & country labels */}
+            <g
+              fontFamily="Cormorant Garamond, Georgia, serif"
+              fontStyle="italic"
+              fill="#7c6954"
+              pointerEvents="none"
+            >
+              <text x="68" y="210" fontSize="14" opacity="0.7">
+                Océano Atlántico
+              </text>
+              <text x="360" y="458" fontSize="14" opacity="0.72">
+                Mar Mediterráneo
+              </text>
+            </g>
+            <g
+              fontFamily="Source Sans 3, sans-serif"
+              fontSize="10"
+              fontWeight="600"
+              letterSpacing="1.8"
+              fill="#8a745d"
+              pointerEvents="none"
+            >
+              <text x="128" y="348">ESPAÑA</text>
+              <text x="290" y="188">FRANCIA</text>
+              <text x="458" y="160">SUIZA</text>
+              <text x="515" y="74">ALEMANIA</text>
+              <text x="530" y="295">ITALIA</text>
+            </g>
 
-            <text x="69" y="12" fontSize="3.2" fill="#847262" textAnchor="middle" fontStyle="italic">
-              Suiza / Alsacia
-            </text>
-            <text x="25" y="66" fontSize="3.2" fill="#847262" textAnchor="middle" fontStyle="italic">
-              España
-            </text>
+            {/* Historical migration routes */}
+            {(() => {
+              const p = PROJECTED_COORDS;
+              return (
+                <g fill="none" strokeLinecap="round">
+                  {/* 1767 Swiss colonization route: Lengnau -> La Carolina */}
+                  <path
+                    d={`M ${p.lengnau.x} ${p.lengnau.y} Q 345 255 ${p['la-carolina'].x} ${p['la-carolina'].y}`}
+                    stroke="#9c6f38"
+                    strokeWidth="2.6"
+                    strokeDasharray="7 5"
+                  />
+                  {/* 1767 Alsatian colonization route: Oberlauterbach/Stundwiller -> La Carolina */}
+                  <path
+                    d={`M ${p.alsacia.x} ${p.alsacia.y} Q 318 222 ${p['la-carolina'].x} ${p['la-carolina'].y}`}
+                    stroke="#c2924e"
+                    strokeWidth="2.2"
+                    strokeDasharray="5 5"
+                  />
+                  {/* Spanish family routes (La Mancha, Jorairátar, Cartagena, Madrid, Valencia, Barcelona) */}
+                  <path
+                    d={`M ${p['la-mancha'].x} ${p['la-mancha'].y} L ${p['la-carolina'].x} ${p['la-carolina'].y}
+                        M ${p.jorairatar.x} ${p.jorairatar.y} L ${p['la-carolina'].x} ${p['la-carolina'].y}
+                        M ${p['la-carolina'].x} ${p['la-carolina'].y} L ${p.cartagena.x} ${p.cartagena.y}
+                        M ${p['la-carolina'].x} ${p['la-carolina'].y} L ${p.madrid.x} ${p.madrid.y}
+                        M ${p['la-carolina'].x} ${p['la-carolina'].y} Q 225 412 ${p.valencia.x} ${p.valencia.y} Q 295 368 ${p.barcelona.x} ${p.barcelona.y}`}
+                    stroke="#7a3b34"
+                    strokeWidth="2.1"
+                    strokeDasharray="5 4"
+                  />
+                </g>
+              );
+            })()}
 
+            {/* Legend box */}
+            <g transform="translate(14, 14)" pointerEvents="none">
+              <rect
+                x="0"
+                y="0"
+                width="174"
+                height="48"
+                rx="6"
+                fill="rgba(255, 253, 249, 0.9)"
+                stroke="#d3c2aa"
+                strokeWidth="1"
+              />
+              <line x1="10" y1="17" x2="32" y2="17" stroke="#9c6f38" strokeWidth="2.4" strokeDasharray="5 3" />
+              <text x="38" y="21" fontSize="10.5" fill="#4b3c2f" fontFamily="Source Sans 3, sans-serif">
+                Colonos 1767 (Suiza/Alsacia)
+              </text>
+              <line x1="10" y1="35" x2="32" y2="35" stroke="#7a3b34" strokeWidth="2.1" strokeDasharray="4 3" />
+              <text x="38" y="39" fontSize="10.5" fill="#4b3c2f" fontFamily="Source Sans 3, sans-serif">
+                Ramas españolas (S. XVI–XX)
+              </text>
+            </g>
+
+            {/* Interactive location pins positioned at exact GPS coordinates */}
             {MAP_LOCATIONS.map((loc) => {
+              const coords = PROJECTED_COORDS[loc.id] || { x: 300, y: 260 };
               const isSelected = activeLoc.id === loc.id;
               return (
                 <g
@@ -171,20 +235,23 @@ export const OriginsView: React.FC<OriginsViewProps> = ({ onJumpToPhotos }) => {
                 >
                   {isSelected && (
                     <circle
-                      cx={loc.x}
-                      cy={loc.y}
-                      r="4.2"
-                      fill="rgba(156,111,56,0.22)"
+                      cx={coords.x}
+                      cy={coords.y}
+                      r="15"
+                      fill="rgba(122, 59, 52, 0.2)"
+                      stroke="rgba(122, 59, 52, 0.45)"
+                      strokeWidth="1"
                     />
                   )}
                   <circle
-                    cx={loc.x}
-                    cy={loc.y}
-                    r={isSelected ? '2.4' : '1.7'}
+                    cx={coords.x}
+                    cy={coords.y}
+                    r={isSelected ? 7.5 : 5.5}
                     fill={isSelected ? '#7a3b34' : '#9c6f38'}
                     stroke="#fffdf9"
-                    strokeWidth="0.6"
+                    strokeWidth="2"
                   />
+                  <title>{`${loc.name} (${loc.region}, ${loc.year})`}</title>
                 </g>
               );
             })}
