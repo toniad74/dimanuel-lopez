@@ -129,7 +129,7 @@ export const BIOGRAPHIES: BiographyProfile[] = [
       'Generosidad sin límites: llegó a cuidar personalmente a una vecina enferma de tuberculosis sin pedir nada a cambio.',
     ],
     quote: '«De profesión: Sus Labores» — Una vida entera convertida en hogar, mesa puesta y cariño incondicional.',
-    photoPattern: 'Mama\\.jpg|Mamacon18|PAPAYMAMA',
+    photoPattern: '^Mama\\.jpg$|^Mamacon18',
     photoQuery: 'Mamá',
     sourceUrl: 'https://sites.google.com/view/maria-lopez-alvarez',
     sourceLabel: 'Leer semblanza completa de María López',
