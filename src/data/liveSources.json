@@ -1,5 +1,5 @@
 {
-  "lastSyncedAt": "2026-12-03T13:39:13.686Z",
+  "lastSyncedAt": "2026-12-03T19:18:15.571Z",
   "stats": {
     "surnames": "10",
     "people": "152",
@@ -456,9 +456,9 @@
       "url": "https://sites.google.com/view/familia-dimanuel",
       "description": "Árboles, actas históricas, colonización de Sierra Morena y minería de La Carolina.",
       "status": "ok",
-      "contentHash": "09676aae7138",
-      "changedSinceLastSync": false,
-      "wordCount": 52342,
+      "contentHash": "5a0784c99288",
+      "changedSinceLastSync": true,
+      "wordCount": 52302,
       "headingsCount": 24,
       "headings": [
         "👉Fotos del pueblo, ayer y hoy.",
@@ -482,9 +482,9 @@
       "url": "https://sites.google.com/view/juan-dimanuel",
       "description": "Semblanza biográfica del abuelo Juan (1924–2009).",
       "status": "ok",
-      "contentHash": "be92a93c8739",
-      "changedSinceLastSync": false,
-      "wordCount": 11931,
+      "contentHash": "f4472969a421",
+      "changedSinceLastSync": true,
+      "wordCount": 11891,
       "headingsCount": 14,
       "headings": [
         "De profesión MINERO",
@@ -508,9 +508,9 @@
       "url": "https://sites.google.com/view/maria-lopez-alvarez",
       "description": "Semblanza biográfica de la abuela María (1925–2002).",
       "status": "ok",
-      "contentHash": "ac5c4ca73734",
-      "changedSinceLastSync": false,
-      "wordCount": 7543,
+      "contentHash": "8ef9201decde",
+      "changedSinceLastSync": true,
+      "wordCount": 7503,
       "headingsCount": 2,
       "headings": [
         "De profesión SL",
@@ -524,9 +524,9 @@
       "url": "https://sites.google.com/view/las-abuelas/inicio",
       "description": "Semblanza de las bisabuelas Elvira (1897–1970) y Mamaloles (1900–1986).",
       "status": "ok",
-      "contentHash": "f10235f7c907",
-      "changedSinceLastSync": false,
-      "wordCount": 9726,
+      "contentHash": "7ba5a15a61dd",
+      "changedSinceLastSync": true,
+      "wordCount": 9686,
       "headingsCount": 1,
       "headings": [
         "LAS ABUELAS"
