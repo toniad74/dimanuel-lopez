@@ -8,6 +8,7 @@ import {
   Search,
   Type,
   X,
+  ZoomIn,
 } from 'lucide-react';
 import liveSources from '../data/liveSources.json';
 
@@ -23,6 +24,9 @@ interface BookBlock {
   text?: string;
   html?: string;
   src?: string;
+  alt?: string;
+  width?: number;
+  height?: number;
 }
 
 interface BookChapter {
@@ -40,6 +44,7 @@ interface BookDocument {
   url: string;
   syncedAt: string;
   wordCount: number;
+  imageCount?: number;
   chapterCount: number;
   chapters: BookChapter[];
 }
@@ -54,6 +59,27 @@ function normalize(str: string) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+}
+
+type RenderGroup =
+  | { kind: 'block'; block: BookBlock }
+  | { kind: 'images'; images: BookBlock[] };
+
+function groupBlocksForDisplay(blocks: BookBlock[]): RenderGroup[] {
+  const groups: RenderGroup[] = [];
+  for (const b of blocks) {
+    if (b.type === 'image' && b.src) {
+      const last = groups[groups.length - 1];
+      if (last && last.kind === 'images') {
+        last.images.push(b);
+      } else {
+        groups.push({ kind: 'images', images: [b] });
+      }
+    } else {
+      groups.push({ kind: 'block', block: b });
+    }
+  }
+  return groups;
 }
 
 const bookCache = new Map<string, BookDocument>();
@@ -72,6 +98,16 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
   const [fontScale, setFontScale] = useState<'normal' | 'large' | 'xlarge'>('normal');
   const [searchQuery, setSearchQuery] = useState('');
   const [showMobileToc, setShowMobileToc] = useState(false);
+  const [zoomedImage, setZoomedImage] = useState<{ src: string; alt?: string } | null>(null);
+
+  useEffect(() => {
+    if (!zoomedImage) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setZoomedImage(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoomedImage]);
 
   useEffect(() => {
     let cancelled = false;
@@ -130,6 +166,10 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
     (sum, s) => sum + (s.wordCount || 0),
     0
   );
+  const totalImagesAllBooks = liveSources.sources.reduce(
+    (sum, s) => sum + (('imageCount' in s && typeof s.imageCount === 'number' ? s.imageCount : 0)),
+    0
+  );
 
   const visibleChapters: BookChapter[] = useMemo(() => {
     if (!book) return [];
@@ -153,19 +193,25 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
     <div>
       <span className="section-eyebrow">
         <BookOpen size={15} /> Libro Interactivo Completo ·{' '}
-        {totalWordsAllBooks.toLocaleString('es-ES')} palabras íntegras
+        {totalWordsAllBooks.toLocaleString('es-ES')} palabras
+        {totalImagesAllBooks > 0 ? ` · ${totalImagesAllBooks} imágenes` : ''}
       </span>
       <h2 className="section-heading">La Obra Completa — Familia Dimanuel · López</h2>
       <p className="section-lead">
-        Todos los textos narrativos, semblanzas, actas, poemas e investigaciones
-        íntegras recopiladas por <strong>José Dimanuel López</strong>, sin
-        resúmenes ni recortes y organizados en cuatro tomos interactivos.
+        Todos los textos narrativos, semblanzas, fotografías, documentos, poemas
+        e investigaciones íntegras recopiladas por{' '}
+        <strong>José Dimanuel López</strong>, organizados en cuatro tomos
+        interactivos.
       </p>
 
       {/* 4 Volumes Selector */}
       <div className="book-volumes-grid">
         {liveSources.sources.map((src) => {
           const isActive = src.id === activeBookId;
+          const imgCount =
+            'imageCount' in src && typeof src.imageCount === 'number'
+              ? src.imageCount
+              : 0;
           return (
             <button
               key={src.id}
@@ -175,8 +221,9 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
               <div className="book-volume-tomo">{src.tomo}</div>
               <div className="book-volume-title">{src.shortTitle}</div>
               <div className="book-volume-meta">
-                {src.chapterCount} capítulos ·{' '}
+                {src.chapterCount} cap. ·{' '}
                 {(src.wordCount || 0).toLocaleString('es-ES')} palabras
+                {imgCount > 0 ? ` · ${imgCount} fotos` : ''}
               </div>
             </button>
           );
@@ -257,7 +304,12 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
               target="_blank"
               rel="noreferrer"
               className="pill-btn"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textDecoration: 'none' }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                textDecoration: 'none',
+              }}
             >
               Fuente original <ExternalLink size={13} />
             </a>
@@ -312,6 +364,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
               <div className="book-paper-eyebrow">
                 {book.tomo} · {book.chapterCount} capítulos ·{' '}
                 {book.wordCount.toLocaleString('es-ES')} palabras
+                {book.imageCount ? ` · ${book.imageCount} imágenes` : ''}
               </div>
               <h3>{book.title}</h3>
               <p className="book-paper-desc">{book.description}</p>
@@ -331,6 +384,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
             ) : (
               visibleChapters.map((ch) => {
                 const realIdx = book.chapters.findIndex((c) => c.id === ch.id);
+                const groups = groupBlocksForDisplay(ch.blocks);
                 return (
                   <section key={ch.id} className="book-chapter">
                     <div className="book-chapter-num">
@@ -339,10 +393,56 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                     <h4 className="book-chapter-title">{ch.title}</h4>
 
                     <div className="book-chapter-body">
-                      {ch.blocks.map((block, bIdx) => {
+                      {groups.map((grp, gIdx) => {
+                        if (grp.kind === 'images') {
+                          const isMulti = grp.images.length > 1;
+                          return (
+                            <div
+                              key={gIdx}
+                              className={isMulti ? 'book-image-grid' : 'book-image-single'}
+                            >
+                              {grp.images.map((img, iIdx) => (
+                                <figure
+                                  key={iIdx}
+                                  className="book-figure"
+                                  onClick={() =>
+                                    setZoomedImage({ src: img.src!, alt: img.alt })
+                                  }
+                                  role="button"
+                                  tabIndex={0}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      setZoomedImage({ src: img.src!, alt: img.alt });
+                                    }
+                                  }}
+                                >
+                                  <div className="book-figure-img-wrap">
+                                    <img
+                                      src={img.src}
+                                      alt={img.alt || ch.title}
+                                      loading="lazy"
+                                      width={img.width}
+                                      height={img.height}
+                                    />
+                                    <span className="book-zoom-hint">
+                                      <ZoomIn size={14} /> Ampliar
+                                    </span>
+                                  </div>
+                                  {img.alt && (
+                                    <figcaption className="book-figcaption">
+                                      {img.alt}
+                                    </figcaption>
+                                  )}
+                                </figure>
+                              ))}
+                            </div>
+                          );
+                        }
+
+                        const block = grp.block;
                         if (block.type === 'heading') {
                           return (
-                            <h5 key={bIdx} className="book-subheading">
+                            <h5 key={gIdx} className="book-subheading">
                               {block.text}
                             </h5>
                           );
@@ -350,7 +450,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                         if (block.type === 'paragraph') {
                           return (
                             <p
-                              key={bIdx}
+                              key={gIdx}
                               className="book-paragraph"
                               dangerouslySetInnerHTML={{
                                 __html: block.html || block.text || '',
@@ -361,28 +461,12 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                         if (block.type === 'list-item') {
                           return (
                             <div
-                              key={bIdx}
+                              key={gIdx}
                               className="book-list-item"
                               dangerouslySetInnerHTML={{
                                 __html: `• ${block.html || block.text || ''}`,
                               }}
                             />
-                          );
-                        }
-                        if (block.type === 'image' && block.src) {
-                          return (
-                            <figure key={bIdx} className="book-figure">
-                              <img
-                                src={block.src}
-                                alt=""
-                                loading="lazy"
-                                referrerPolicy="no-referrer"
-                                onError={(e) => {
-                                  (e.currentTarget.parentElement as HTMLElement).style.display =
-                                    'none';
-                                }}
-                              />
-                            </figure>
                           );
                         }
                         return null;
@@ -418,6 +502,32 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
               </footer>
             )}
           </article>
+        </div>
+      )}
+
+      {/* Fullscreen Image Zoom Modal for Book Illustrations & Documents */}
+      {zoomedImage && (
+        <div
+          className="book-img-lightbox"
+          onClick={() => setZoomedImage(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <button
+            className="book-img-lightbox-close"
+            onClick={() => setZoomedImage(null)}
+            aria-label="Cerrar imagen"
+          >
+            <X size={20} /> Cerrar
+          </button>
+          <img
+            src={zoomedImage.src}
+            alt={zoomedImage.alt || 'Imagen del libro'}
+            onClick={(e) => e.stopPropagation()}
+          />
+          {zoomedImage.alt && (
+            <div className="book-img-lightbox-cap">{zoomedImage.alt}</div>
+          )}
         </div>
       )}
     </div>

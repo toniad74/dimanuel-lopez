@@ -1,9 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import sharp from 'sharp';
 
 const OUTPUT_FILE = path.resolve(process.cwd(), 'src', 'data', 'liveSources.json');
 const BOOKS_DIR = path.resolve(process.cwd(), 'public', 'data', 'books');
+const BOOK_IMAGES_DIR = path.resolve(process.cwd(), 'public', 'media', 'book-images');
+
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
 
 const SOURCES = [
   {
@@ -13,7 +17,7 @@ const SOURCES = [
     shortTitle: 'Genealogía e Historia',
     url: 'https://sites.google.com/view/familia-dimanuel',
     description:
-      'La investigación íntegra: 15 generaciones, colonización de Sierra Morena (1767), minería de La Carolina, estudio completo de apellidos y enlaces a las actas históricas.',
+      'La investigación íntegra: 15 generaciones, colonización de Sierra Morena (1767), minería de La Carolina, estudio completo de apellidos, fotografías históricas y enlaces a las actas.',
   },
   {
     id: 'juan-dimanuel',
@@ -70,21 +74,14 @@ function stripTags(html) {
     .trim();
 }
 
-/**
- * Sanitize inline HTML inside a paragraph or list item:
- * keeps only clean <a>, <strong>/<b>, <em>/<i>, <br>
- */
 function cleanInlineHtml(innerHtml) {
-  // Replace spans that have bold/italic inline styles or keep plain links
   let s = innerHtml
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/<style[\s\S]*?<\/style>/gi, '');
 
-  // Preserve <a href="...">text</a> cleanly (unwrapping Google redirect URLs)
   const linkTokens = [];
   s = s.replace(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_, rawHref, inner) => {
     let href = decodeEntities(rawHref).trim();
-    // Unwrap https://www.google.com/url?q=...&sa=D...
     const qMatch = href.match(/^https:\/\/www\.google\.com\/url\?q=([^&]+)/i);
     if (qMatch) {
       try {
@@ -104,14 +101,11 @@ function cleanInlineHtml(innerHtml) {
     return token;
   });
 
-  // Preserve <br>
   s = s.replace(/<br\s*\/?>/gi, '__BR__');
-  // Strip all remaining tags
   s = decodeEntities(s.replace(/<[^>]+>/g, ''))
     .replace(/[ \t]+/g, ' ')
     .trim();
 
-  // Escape raw < > before reinserting safe links and <br>
   s = s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
   s = s.replace(/__BR__/g, '<br />');
   linkTokens.forEach((htmlLink, idx) => {
@@ -135,28 +129,96 @@ function isBoilerplateText(text) {
   return false;
 }
 
-/**
- * Extract the complete unabridged book structure from a Google Sites HTML page
- */
-function parseGoogleSiteToBook(html, sourceMeta) {
+async function downloadBookImages(bookId, imageBlocks, cookies) {
+  const outDir = path.join(BOOK_IMAGES_DIR, bookId);
+  fs.mkdirSync(outDir, { recursive: true });
+
+  let saved = 0;
+  let skipped = 0;
+  const CONCURRENCY = 8;
+  let cursor = 0;
+
+  async function worker() {
+    while (cursor < imageBlocks.length) {
+      const idx = cursor++;
+      const block = imageBlocks[idx];
+      const remoteUrl = block.remoteSrc;
+      const fileName = `img-${String(idx + 1).padStart(3, '0')}.jpg`;
+      const destPath = path.join(outDir, fileName);
+
+      try {
+        const res = await fetch(remoteUrl, {
+          headers: {
+            'User-Agent': UA,
+            ...(cookies ? { Cookie: cookies } : {}),
+          },
+        });
+        if (!res.ok) {
+          skipped++;
+          block.src = '';
+          continue;
+        }
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.startsWith('image/')) {
+          skipped++;
+          block.src = '';
+          continue;
+        }
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length < 1800) {
+          // Tiny decorative icon / spacer
+          skipped++;
+          block.src = '';
+          continue;
+        }
+
+        const meta = await sharp(buf).metadata();
+        if ((meta.width || 0) < 55 || (meta.height || 0) < 55) {
+          skipped++;
+          block.src = '';
+          continue;
+        }
+
+        const outInfo = await sharp(buf)
+          .rotate()
+          .resize({ width: 1200, withoutEnlargement: true })
+          .jpeg({ quality: 82, mozjpeg: true })
+          .toFile(destPath);
+
+        block.src = `./media/book-images/${bookId}/${fileName}`;
+        block.width = outInfo.width;
+        block.height = outInfo.height;
+        saved++;
+      } catch {
+        skipped++;
+        block.src = '';
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
+  return { saved, skipped };
+}
+
+async function parseGoogleSiteToBook(html, sourceMeta, cookies) {
   const mainIdx = html.indexOf('role="main"');
   const mainHtml = mainIdx >= 0 ? html.slice(mainIdx) : html;
   const rawSections = mainHtml.split(/<section\b[^>]*>/i).slice(1);
 
   const blocks = [];
+  const imageBlocks = [];
   const seenParagraphs = new Set();
 
   for (const rawSec of rawSections) {
     const secHtml = rawSec.split(/<\/section>/i)[0] || '';
     if (!secHtml.trim()) continue;
 
-    // Match headings, paragraphs, list items, and images in exact document order
     const tokenRegex =
       /<(h[1-4])\b[^>]*>([\s\S]*?)<\/\1>|<p\b[^>]*>([\s\S]*?)<\/p>|<li\b[^>]*>([\s\S]*?)<\/li>|<img\b[^>]*src="(https:\/\/[^"]+)"[^>]*>/gi;
 
     let match;
     while ((match = tokenRegex.exec(secHtml)) !== null) {
-      const [, hTag, hInner, pInner, liInner, imgSrc] = match;
+      const [fullTag, hTag, hInner, pInner, liInner, imgSrc] = match;
 
       if (hTag && hInner) {
         const text = stripTags(hInner).replace(/\s+/g, ' ').trim();
@@ -170,7 +232,6 @@ function parseGoogleSiteToBook(html, sourceMeta) {
       } else if (pInner !== undefined) {
         const plain = stripTags(pInner).replace(/\s+/g, ' ').trim();
         if (plain.length >= 2 && !isBoilerplateText(plain)) {
-          // Deduplicate consecutive identical index/nav blocks
           const key = plain.slice(0, 140);
           if (plain.length < 180 && seenParagraphs.has(key) && /^👉|^ÍNDICE/i.test(plain)) {
             continue;
@@ -193,15 +254,34 @@ function parseGoogleSiteToBook(html, sourceMeta) {
         }
       } else if (imgSrc) {
         const cleanUrl = decodeEntities(imgSrc);
-        // Skip Google UI icons / 1px trackers
         if (/gstatic\.com|google\.com\/images\/cleardot|favicon/i.test(cleanUrl)) continue;
-        blocks.push({
+        const altMatch = fullTag.match(/\balt="([^"]*)"/i);
+        const alt = altMatch ? decodeEntities(altMatch[1]).trim() : '';
+        const imgBlock = {
           type: 'image',
-          src: cleanUrl,
-        });
+          remoteSrc: cleanUrl,
+          src: '',
+          alt,
+        };
+        blocks.push(imgBlock);
+        imageBlocks.push(imgBlock);
       }
     }
   }
+
+  // Download and localize all images while URLs are fresh!
+  const imgStats = await downloadBookImages(sourceMeta.id, imageBlocks, cookies);
+
+  // Clean out failed/tiny images and strip temporary remoteSrc
+  const cleanBlocks = blocks
+    .filter((b) => b.type !== 'image' || Boolean(b.src))
+    .map((b) => {
+      if (b.type === 'image') {
+        const { remoteSrc: _r, ...rest } = b;
+        return rest;
+      }
+      return b;
+    });
 
   // Group blocks into readable chapters
   const chapters = [];
@@ -211,14 +291,13 @@ function parseGoogleSiteToBook(html, sourceMeta) {
     blocks: [],
   };
 
-  for (const b of blocks) {
+  for (const b of cleanBlocks) {
     const isMajorHeading =
       b.type === 'heading' &&
       b.text.length >= 3 &&
       b.text.length <= 130 &&
       !/^👉/.test(b.text);
 
-    // Also treat ALL-CAPS section titles in paragraphs (like "A.- LÍNEA DE JUAN DIMANUEL YEGLES" or "GENERACIÓN 2") as chapter breaks
     const isCapsChapter =
       b.type === 'paragraph' &&
       b.text.length >= 8 &&
@@ -248,12 +327,11 @@ function parseGoogleSiteToBook(html, sourceMeta) {
     chapters.push(currentChapter);
   }
 
-  // If a book had very few headings (like maria-lopez or las-abuelas), split long chapters cleanly into ~18-block reading sections so navigation is effortless
   const finalChapters = [];
   for (const ch of chapters) {
     const textBlocks = ch.blocks.filter((x) => x.type !== 'image');
     if (chapters.length <= 3 && textBlocks.length > 26) {
-      const chunkSize = 20;
+      const chunkSize = 24;
       let part = 1;
       for (let i = 0; i < ch.blocks.length; i += chunkSize) {
         const slice = ch.blocks.slice(i, i + chunkSize);
@@ -276,7 +354,7 @@ function parseGoogleSiteToBook(html, sourceMeta) {
     }
   }
 
-  const totalWords = blocks
+  const totalWords = cleanBlocks
     .filter((b) => b.text)
     .reduce((sum, b) => sum + b.text.split(/\s+/).length, 0);
 
@@ -289,6 +367,7 @@ function parseGoogleSiteToBook(html, sourceMeta) {
     url: sourceMeta.url,
     syncedAt: new Date().toISOString(),
     wordCount: totalWords,
+    imageCount: imgStats.saved,
     chapterCount: finalChapters.length,
     chapters: finalChapters,
   };
@@ -308,8 +387,9 @@ function extractGenealogyStats(plainText) {
 }
 
 async function syncAll() {
-  console.log('Sincronizando y extrayendo el contenido íntegro de los 4 tomos...');
+  console.log('Sincronizando texto íntegro e imágenes de los 4 tomos...');
   fs.mkdirSync(BOOKS_DIR, { recursive: true });
+  fs.mkdirSync(BOOK_IMAGES_DIR, { recursive: true });
   fs.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true });
 
   let previous = null;
@@ -326,10 +406,13 @@ async function syncAll() {
 
   for (const src of SOURCES) {
     try {
-      const res = await fetch(src.url);
+      const res = await fetch(src.url, { headers: { 'User-Agent': UA } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const cookies = res.headers.getSetCookie
+        ? res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
+        : '';
       const html = await res.text();
-      const book = parseGoogleSiteToBook(html, src);
+      const book = await parseGoogleSiteToBook(html, src, cookies);
       const allText = book.chapters
         .flatMap((c) => c.blocks.map((b) => b.text || ''))
         .join('\n');
@@ -356,12 +439,13 @@ async function syncAll() {
         contentHash: hash,
         changedSinceLastSync: changed,
         wordCount: book.wordCount,
+        imageCount: book.imageCount,
         chapterCount: book.chapterCount,
         bookFile: `./data/books/${src.id}.json`,
       });
 
       console.log(
-        `  [OK] ${src.id}: ${book.chapterCount} capítulos, ${book.wordCount} palabras (hash ${hash}${changed ? ' — ¡ACTUALIZADO!' : ''})`
+        `  [OK] ${src.id}: ${book.chapterCount} capítulos, ${book.wordCount} palabras, ${book.imageCount} imágenes guardadas`
       );
     } catch (err) {
       console.warn(`  [WARN] Error con ${src.id}:`, err.message);
@@ -377,7 +461,7 @@ async function syncAll() {
   };
 
   fs.writeFileSync(OUTPUT_FILE, JSON.stringify(payload, null, 2), 'utf8');
-  console.log(`Guardado ${OUTPUT_FILE} y los 4 tomos íntegros en ${BOOKS_DIR}`);
+  console.log(`Guardado ${OUTPUT_FILE}, tomos en ${BOOKS_DIR} e imágenes en ${BOOK_IMAGES_DIR}`);
 }
 
 syncAll().catch((err) => {
