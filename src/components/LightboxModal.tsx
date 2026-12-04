@@ -8,11 +8,10 @@ import {
   Play,
   Save,
   X,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
 import type { PhotoItem, UserPhotoNote } from '../types';
 import type { CloudStatus } from '../lib/firebaseNotes';
+import { ZoomPanImage } from './ZoomPanImage';
 
 const AUTHOR_STORAGE_KEY = 'album-dimanuel-lopez-author-v1';
 
@@ -38,7 +37,6 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
   onSaveNote,
 }) => {
   const photo = photos[currentIndex];
-  const [zoomed, setZoomed] = useState(false);
   const [slideshow, setSlideshow] = useState(initialSlideshow);
   const [intervalSec, setIntervalSec] = useState(4);
   const [editTitle, setEditTitle] = useState(note?.customTitle || photo.title);
@@ -54,7 +52,6 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
   const [savedBanner, setSavedBanner] = useState(false);
 
   useEffect(() => {
-    setZoomed(false);
     setEditTitle(note?.customTitle || photo.title);
     setEditNote(note?.note || '');
     setSavedBanner(false);
@@ -149,11 +146,6 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
             </select>
           )}
 
-          <button className="lb-btn" onClick={() => setZoomed((z) => !z)}>
-            {zoomed ? <ZoomOut size={15} /> : <ZoomIn size={15} />}
-            {zoomed ? 'Ajustar' : 'Ampliar'}
-          </button>
-
           <a
             className="lb-btn"
             href={photo.src}
@@ -171,7 +163,7 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
 
       {/* Main Stage + Info Sidebar */}
       <div className="lightbox-body">
-        <div className="lightbox-stage">
+        <div className="lightbox-stage" style={{ padding: '0.5rem 3.5rem', overflow: 'hidden' }}>
           {photos.length > 1 && (
             <button
               className="lb-nav-arrow prev"
@@ -182,13 +174,7 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
             </button>
           )}
 
-          <img
-            src={photo.src}
-            alt={editTitle}
-            className={zoomed ? 'zoomed' : ''}
-            onClick={() => setZoomed((z) => !z)}
-            style={{ cursor: zoomed ? 'zoom-out' : 'zoom-in' }}
-          />
+          <ZoomPanImage src={photo.src} alt={editTitle} />
 
           {photos.length > 1 && (
             <button

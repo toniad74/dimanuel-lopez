@@ -3,15 +3,16 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Download,
   ExternalLink,
   List,
-  RotateCw,
   Search,
   Type,
   X,
   ZoomIn,
 } from 'lucide-react';
 import liveSources from '../data/liveSources.json';
+import { ZoomPanImage } from './ZoomPanImage';
 
 export type BookId =
   | 'familia-dimanuel'
@@ -141,7 +142,6 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [showMobileToc, setShowMobileToc] = useState(false);
   const [zoomedImage, setZoomedImage] = useState<{ src: string; alt?: string } | null>(null);
-  const [zoomRotation, setZoomRotation] = useState(0);
   const [mediaModal, setMediaModal] = useState<ActiveMediaModal | null>(null);
 
   useEffect(() => {
@@ -627,54 +627,50 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
         </div>
       )}
 
-      {/* Fullscreen Image Zoom Modal */}
+      {/* Fullscreen Interactive Zoom & Pan Image Modal */}
       {zoomedImage && (
         <div
           className="book-img-lightbox"
-          onClick={() => {
-            setZoomedImage(null);
-            setZoomRotation(0);
-          }}
+          onClick={() => setZoomedImage(null)}
           role="dialog"
           aria-modal="true"
         >
           <div
-            style={{
-              position: 'fixed',
-              top: '1.25rem',
-              right: '1.5rem',
-              display: 'flex',
-              gap: '0.5rem',
-            }}
+            className="book-img-lightbox-topbar"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              className="lb-btn"
-              onClick={() => setZoomRotation((r) => (r + 90) % 360)}
-              aria-label="Girar imagen 90 grados"
-            >
-              <RotateCw size={16} /> Girar 90°
-            </button>
-            <button
-              className="lb-btn"
-              onClick={() => {
-                setZoomedImage(null);
-                setZoomRotation(0);
-              }}
-              aria-label="Cerrar imagen"
-            >
-              <X size={18} /> Cerrar
-            </button>
+            <span style={{ color: '#e5dac8', fontSize: '0.88rem' }}>
+              Rueda del ratón o botones para hacer zoom · Arrastra para moverte por la imagen
+            </span>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <a
+                className="lb-btn"
+                href={zoomedImage.src}
+                download
+                style={{ textDecoration: 'none' }}
+              >
+                <Download size={15} /> Descargar
+              </a>
+              <button
+                className="lb-btn"
+                onClick={() => setZoomedImage(null)}
+                aria-label="Cerrar imagen"
+              >
+                <X size={18} /> Cerrar
+              </button>
+            </div>
           </div>
-          <img
-            src={zoomedImage.src}
-            alt={zoomedImage.alt || 'Imagen del libro'}
-            style={{
-              transform: `rotate(${zoomRotation}deg)`,
-              transition: 'transform 0.2s ease',
-            }}
+
+          <div
+            style={{ width: '100%', flex: 1, minHeight: 0 }}
             onClick={(e) => e.stopPropagation()}
-          />
+          >
+            <ZoomPanImage
+              src={zoomedImage.src}
+              alt={zoomedImage.alt || 'Imagen del libro'}
+            />
+          </div>
+
           {zoomedImage.alt && (
             <div className="book-img-lightbox-cap">{zoomedImage.alt}</div>
           )}

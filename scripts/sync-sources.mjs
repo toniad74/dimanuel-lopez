@@ -145,6 +145,10 @@ function isBoilerplateText(text) {
   return false;
 }
 
+const ROTATE_OVERRIDES = {
+  'familia-dimanuel/img-012.jpg': 90,
+};
+
 async function downloadBookImages(bookId, imageBlocks, cookies) {
   const outDir = path.join(BOOK_IMAGES_DIR, bookId);
   fs.mkdirSync(outDir, { recursive: true });
@@ -208,10 +212,15 @@ async function downloadBookImages(bookId, imageBlocks, cookies) {
           continue;
         }
 
-        const outInfo = await sharp(buf)
-          .rotate()
-          .resize({ width: 1200, withoutEnlargement: true })
-          .jpeg({ quality: 82, mozjpeg: true })
+        const overrideKey = `${bookId}/${fileName}`;
+        const extraRotate = ROTATE_OVERRIDES[overrideKey] || 0;
+        let pipeline = sharp(buf).rotate();
+        if (extraRotate) {
+          pipeline = pipeline.rotate(extraRotate);
+        }
+        const outInfo = await pipeline
+          .resize({ width: 3200, withoutEnlargement: true })
+          .jpeg({ quality: 94, chromaSubsampling: '4:4:4', mozjpeg: true })
           .toFile(destPath);
 
         block.src = `./media/book-images/${bookId}/${fileName}`;

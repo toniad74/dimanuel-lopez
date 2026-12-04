@@ -1,5 +1,5 @@
 {
-  "lastSyncedAt": "2026-12-04T12:07:26.734Z",
+  "lastSyncedAt": "2026-12-04T12:21:04.664Z",
   "stats": {
     "surnames": "10",
     "people": "152",
@@ -16,7 +16,7 @@
       "description": "La investigación íntegra: 15 generaciones, colonización de Sierra Morena (1767), minería de La Carolina, estudio completo de apellidos, fotografías históricas y enlaces a las actas.",
       "status": "ok",
       "contentHash": "fee79bee8b77",
-      "changedSinceLastSync": true,
+      "changedSinceLastSync": false,
       "wordCount": 51516,
       "imageCount": 280,
       "chapterCount": 103,
