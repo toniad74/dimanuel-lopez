@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { BookMarked, BookOpen, Film, GitBranch, Heart, Images } from 'lucide-react';
+import { BookMarked, BookOpen, Images, MapPin } from 'lucide-react';
 import photosData from './data/photos.json';
 import type { PhotoItem, UserNoteMap, UserPhotoNote } from './types';
 import { HomeView } from './components/HomeView';
 import { GalleryView } from './components/GalleryView';
-import { BiographiesView } from './components/BiographiesView';
-import { OriginsView } from './components/OriginsView';
 import { TributeView } from './components/TributeView';
 import { BookReaderView, type BookId } from './components/BookReaderView';
 import { LightboxModal } from './components/LightboxModal';
@@ -15,7 +13,7 @@ import {
   type CloudStatus,
 } from './lib/firebaseNotes';
 
-type TabId = 'inicio' | 'libro' | 'album' | 'biografias' | 'origenes' | 'homenaje';
+type TabId = 'inicio' | 'libro' | 'album' | 'homenaje';
 
 const STORAGE_KEY = 'album-dimanuel-lopez-notes-v1';
 
@@ -84,15 +82,6 @@ export function App() {
     navigate('album');
   };
 
-  const handleJumpToPhotos = (query: string) => {
-    setSelectedDecade('Todas');
-    setSelectedCategory('Todas');
-    setSelectedPerson('Todos');
-    setSelectedPlace('Todos');
-    setSearchQuery(query);
-    navigate('album');
-  };
-
   const handleResetFilters = () => {
     setSelectedDecade('Todas');
     setSelectedCategory('Todas');
@@ -145,14 +134,14 @@ export function App() {
 
   return (
     <div>
-      {/* Sticky Header */}
+      {/* Sticky Header — Streamlined 4 Non-Redundant Sections */}
       <header className="site-header">
         <div className="header-inner">
           <button className="brand-btn" onClick={() => navigate('inicio')}>
             <span className="brand-monogram">DL</span>
             <span>
               <span className="brand-title">Familia Dimanuel · López</span>
-              <span className="brand-sub">Álbum e Historia · 1767–2026</span>
+              <span className="brand-sub">Libro Interactivo y Álbum · 1767–2026</span>
             </span>
           </button>
 
@@ -176,22 +165,10 @@ export function App() {
               <Images size={16} /> Álbum ({ALL_PHOTOS.length})
             </button>
             <button
-              className={`nav-tab ${activeTab === 'biografias' ? 'active' : ''}`}
-              onClick={() => navigate('biografias')}
-            >
-              <Heart size={16} /> Biografías
-            </button>
-            <button
-              className={`nav-tab ${activeTab === 'origenes' ? 'active' : ''}`}
-              onClick={() => navigate('origenes')}
-            >
-              <GitBranch size={16} /> Orígenes y Árbol
-            </button>
-            <button
               className={`nav-tab ${activeTab === 'homenaje' ? 'active' : ''}`}
               onClick={() => navigate('homenaje')}
             >
-              <Film size={16} /> Homenaje
+              <MapPin size={16} /> Mapa y Homenaje
             </button>
           </nav>
         </div>
@@ -237,33 +214,18 @@ export function App() {
           />
         )}
 
-        {activeTab === 'biografias' && (
-          <BiographiesView
-            photos={ALL_PHOTOS}
-            onJumpToPhotos={handleJumpToPhotos}
-            onOpenPhoto={(p, list) => handleOpenPhoto(p, list, false)}
-            onOpenBook={handleOpenBook}
-          />
-        )}
-
-        {activeTab === 'origenes' && (
-          <OriginsView
-            onJumpToPhotos={handleJumpToPhotos}
-            onOpenBook={handleOpenBook}
-          />
-        )}
-
         {activeTab === 'homenaje' && (
           <TributeView
             photos={ALL_PHOTOS}
             onOpenPhoto={(p, list) => handleOpenPhoto(p, list, false)}
+            onOpenBook={handleOpenBook}
           />
         )}
       </main>
 
       <footer className="site-footer">
-        <strong>Álbum de Familia Dimanuel · López</strong> · Memoria
-        familiar e historia de nuestros orígenes.
+        <strong>Álbum de Familia Dimanuel · López</strong> · Memoria familiar
+        e investigación genealógica de José Dimanuel López.
       </footer>
 
       {/* Lightbox & Slideshow Modal */}

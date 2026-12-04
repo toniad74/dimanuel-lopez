@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookMarked, BookOpen, Film, GitBranch, Heart, Images, Play, Sparkles } from 'lucide-react';
+import { BookMarked, BookOpen, Film, Images, MapPin, Sparkles } from 'lucide-react';
 import type { PhotoItem, UserNoteMap } from '../types';
 import type { BookId } from './BookReaderView';
 import { DECADES } from '../data/familyHistory';
@@ -10,7 +10,7 @@ interface HomeViewProps {
   notes: UserNoteMap;
   onSelectDecade: (decade: string) => void;
   onOpenPhoto: (photo: PhotoItem, list: PhotoItem[]) => void;
-  onNavigate: (tab: 'inicio' | 'libro' | 'album' | 'biografias' | 'origenes' | 'homenaje') => void;
+  onNavigate: (tab: 'inicio' | 'libro' | 'album' | 'homenaje') => void;
   onOpenBook: (bookId: BookId) => void;
 }
 
@@ -22,7 +22,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onNavigate,
   onOpenBook,
 }) => {
-  // Pick 4 iconic archival portraits for the hero collage
   const featuredCandidates = [
     photos.find((p) => /abuela.*elvira/i.test(p.originalFilename)),
     photos.find((p) => /boda.*salva.*tere|terelopez.*boda/i.test(p.originalFilename)),
@@ -48,22 +47,27 @@ export const HomeView: React.FC<HomeViewProps> = ({
     };
   });
 
+  const totalBookImages = liveSources.sources.reduce(
+    (sum, s) => sum + ('imageCount' in s && typeof s.imageCount === 'number' ? s.imageCount : 0),
+    0
+  );
+
   return (
     <div>
       {/* Editorial Hero */}
       <section className="hero-editorial">
         <div>
           <span className="section-eyebrow">
-            <Sparkles size={15} /> Memoria Familiar · 1767–Actualidad
+            <Sparkles size={15} /> Libro Interactivo y Álbum Familiar · Siglo XVI–Actualidad
           </span>
           <h1 className="hero-title">
             Álbum de Familia <em>Dimanuel · López</em>
           </h1>
           <p className="hero-text">
-            Más de dos siglos y medio de historia viva: desde los colonos suizos
-            llegados a Sierra Morena en 1767 hasta las seis décadas de
-            fotografías familiares recopiladas por los abuelos, unidas al
-            homenaje a la abuela y la investigación genealógica del tío José.
+            La obra completa de investigación genealógica y biográfica de{' '}
+            <strong>José Dimanuel López</strong> —íntegra, sin resúmenes, con
+            todas sus fotografías, vídeos, audios y actas— unida al álbum
+            fotográfico familiar de 1939 a 1998.
           </p>
 
           <div className="hero-actions">
@@ -77,20 +81,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className="btn-secondary"
               onClick={() => onNavigate('album')}
             >
-              <Images size={18} /> Explorar las {photos.length} fotos
+              <Images size={18} /> Álbum ({photos.length} fotos)
             </button>
             <button
               className="btn-secondary"
-              onClick={() => onNavigate('biografias')}
+              onClick={() => onNavigate('homenaje')}
             >
-              <Heart size={18} /> Los Abuelos y Las Abuelas
+              <MapPin size={18} /> Mapa y Homenaje
             </button>
           </div>
 
           <div className="hero-stats">
             <div>
-              <div className="stat-value">{photos.length}</div>
-              <div className="stat-label">Fotografías (1939–1998)</div>
+              <div className="stat-value">
+                {(photos.length + totalBookImages).toLocaleString('es-ES')}
+              </div>
+              <div className="stat-label">Fotografías y documentos</div>
             </div>
             <div>
               <div className="stat-value">{liveSources.stats.people}</div>
@@ -98,7 +104,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
             <div>
               <div className="stat-value">{liveSources.stats.generations}</div>
-              <div className="stat-label">Generaciones desde el s. XVI</div>
+              <div className="stat-label">Generaciones (desde el s. XVI)</div>
             </div>
           </div>
         </div>
@@ -125,16 +131,62 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
+      {/* The 4 Unabridged Volumes (replaces redundant summary cards) */}
+      <section style={{ marginBottom: '3rem' }}>
+        <span className="section-eyebrow">
+          <BookMarked size={15} /> La Obra Íntegra (sin resúmenes)
+        </span>
+        <h2 className="section-heading">Los Cuatro Tomos del Libro Familiar</h2>
+        <p className="section-lead">
+          Accede directamente a cada volumen completo con índice de capítulos,
+          buscador de texto, fotografías ampliables y todos los vídeos y
+          documentos enlazados.
+        </p>
+
+        <div className="book-volumes-grid" style={{ marginTop: '1.35rem' }}>
+          {liveSources.sources.map((src) => {
+            const imgCount =
+              'imageCount' in src && typeof src.imageCount === 'number'
+                ? src.imageCount
+                : 0;
+            return (
+              <button
+                key={src.id}
+                className="book-volume-card"
+                onClick={() => onOpenBook(src.id as BookId)}
+              >
+                <div className="book-volume-tomo">{src.tomo}</div>
+                <div className="book-volume-title">{src.shortTitle}</div>
+                <p
+                  style={{
+                    margin: '0.35rem 0 0.65rem',
+                    fontSize: '0.9rem',
+                    color: 'var(--ink-secondary)',
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {src.description}
+                </p>
+                <div className="book-volume-meta">
+                  {src.chapterCount} capítulos ·{' '}
+                  {(src.wordCount || 0).toLocaleString('es-ES')} palabras
+                  {imgCount > 0 ? ` · ${imgCount} imágenes` : ''}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Decades Showcase */}
       <section>
         <span className="section-eyebrow">
-          <BookOpen size={15} /> Recorrido cronológico
+          <BookOpen size={15} /> Archivo Fotográfico · 1939–1998
         </span>
-        <h2 className="section-heading">Explorar por décadas</h2>
+        <h2 className="section-heading">Álbum por Décadas</h2>
         <p className="section-lead">
-          Recorre seis décadas de recuerdos familiares organizados
-          cronológicamente, desde los primeros retratos de los años cuarenta
-          hasta las celebraciones y viajes de los noventa.
+          Explora las {photos.length} fotografías originales por época, evento o
+          familiar y añade recuerdos compartidos con toda la familia.
         </p>
 
         <div className="decade-grid">
@@ -163,18 +215,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
-      {/* Two Editorial Highlights */}
-      <section className="home-highlights">
+      {/* Quick Banner to Map & Tribute */}
+      <section style={{ marginTop: '2.75rem' }}>
         <div className="highlight-card">
           <div>
             <span className="section-eyebrow">
-              <Film size={15} /> Memoria en movimiento
+              <Film size={15} /> Mapa de Europa y Audiovisuales
             </span>
-            <h3>Homenaje a la Abuela</h3>
+            <h3>Rutas de la Familia, Vídeo Homenaje y Bodas de Oro</h3>
             <p>
-              Un espacio dedicado al vídeo homenaje de la abuela y a los
-              retratos más entrañables de las abuelas de la familia, junto con
-              la presentación musical recopilada por el tío José.
+              Recorre el mapa geográfico real desde Suiza y Alsacia hasta Sierra
+              Morena y el Mediterráneo, mira el vídeo homenaje a la abuela, las
+              Bodas de Oro de Juan y María y las presentaciones históricas en
+              directo.
             </p>
           </div>
           <div>
@@ -182,30 +235,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className="btn-primary"
               onClick={() => onNavigate('homenaje')}
             >
-              <Play size={16} /> Ver homenaje a la abuela
-            </button>
-          </div>
-        </div>
-
-        <div className="highlight-card">
-          <div>
-            <span className="section-eyebrow">
-              <GitBranch size={15} /> Historia de nuestros apellidos
-            </span>
-            <h3>De Suiza y Alsacia a Sierra Morena</h3>
-            <p>
-              Descubre cómo los pentabuelos <strong>Melchor Yegler Lauberin</strong>{' '}
-              y <strong>María Anna Suterin</strong> llegaron desde el lago
-              Constanza en 1767, por qué <em>Yegler</em> acabó siendo{' '}
-              <em>Yegles</em>, y el árbol genealógico conectado a las fotos.
-            </p>
-          </div>
-          <div>
-            <button
-              className="btn-secondary"
-              onClick={() => onNavigate('origenes')}
-            >
-              <GitBranch size={16} /> Explorar orígenes y árbol
+              <MapPin size={16} /> Abrir Mapa y Homenaje
             </button>
           </div>
         </div>

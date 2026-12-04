@@ -74,6 +74,19 @@ function stripTags(html) {
     .trim();
 }
 
+function classifyLink(href) {
+  if (/youtube\.com\/watch|youtu\.be\//i.test(href)) return 'youtube';
+  if (/drive\.google\.com\/file\/d\//i.test(href)) return 'drive-file';
+  if (/drive\.google\.com\/drive\/.*folders\//i.test(href)) return 'drive-folder';
+  if (/docs\.google\.com\/presentation\/d\//i.test(href)) return 'slides';
+  if (/google\.com\/maps|goo\.gl\/maps|maps\.app\.goo\.gl/i.test(href)) return 'maps';
+  if (/familysearch\.org|geneanet\.org/i.test(href)) return 'genealogy';
+  if (/sites\.google\.com\/view\/(familia-dimanuel|juan-dimanuel|maria-lopez-alvarez|las-abuelas)/i.test(href)) {
+    return 'book';
+  }
+  return 'web';
+}
+
 function cleanInlineHtml(innerHtml) {
   let s = innerHtml
     .replace(/<script[\s\S]*?<\/script>/gi, '')
@@ -90,13 +103,16 @@ function cleanInlineHtml(innerHtml) {
         // keep original
       }
     }
+    // Normalize /u/0/ or /u/1/ Google Drive links so any family member can open them
+    href = href.replace(/drive\.google\.com\/drive\/u\/\d+\//i, 'drive.google.com/drive/');
     const label = stripTags(inner).replace(/\s+/g, ' ').trim();
     if (!label) return '';
     if (!/^https?:\/\//i.test(href)) return label;
+    const kind = classifyLink(href);
     const token = `__LINK_${linkTokens.length}__`;
     const safeHref = href.replace(/"/g, '&quot;');
     linkTokens.push(
-      `<a href="${safeHref}" target="_blank" rel="noreferrer">${label}</a>`
+      `<a href="${safeHref}" data-kind="${kind}" target="_blank" rel="noreferrer">${label}</a>`
     );
     return token;
   });
@@ -145,6 +161,19 @@ async function downloadBookImages(bookId, imageBlocks, cookies) {
       const remoteUrl = block.remoteSrc;
       const fileName = `img-${String(idx + 1).padStart(3, '0')}.jpg`;
       const destPath = path.join(outDir, fileName);
+
+      if (fs.existsSync(destPath) && !process.argv.includes('--force-images')) {
+        try {
+          const existingMeta = await sharp(destPath).metadata();
+          block.src = `./media/book-images/${bookId}/${fileName}`;
+          block.width = existingMeta.width;
+          block.height = existingMeta.height;
+          saved++;
+          continue;
+        } catch {
+          // fall through to re-download
+        }
+      }
 
       try {
         const res = await fetch(remoteUrl, {
@@ -214,13 +243,20 @@ async function parseGoogleSiteToBook(html, sourceMeta, cookies) {
     if (!secHtml.trim()) continue;
 
     const tokenRegex =
-      /<(h[1-4])\b[^>]*>([\s\S]*?)<\/\1>|<p\b[^>]*>([\s\S]*?)<\/p>|<li\b[^>]*>([\s\S]*?)<\/li>|<img\b[^>]*src="(https:\/\/[^"]+)"[^>]*>/gi;
+      /<(h[1-4])\b[^>]*>([\s\S]*?)<\/\1>|<p\b[^>]*>([\s\S]*?)<\/p>|<li\b[^>]*>([\s\S]*?)<\/li>|<img\b[^>]*src="(https:\/\/[^"]+)"[^>]*>|data-embed-doc-id="([^"]+)"/gi;
 
     let match;
     while ((match = tokenRegex.exec(secHtml)) !== null) {
-      const [fullTag, hTag, hInner, pInner, liInner, imgSrc] = match;
+      const [fullTag, hTag, hInner, pInner, liInner, imgSrc, embedDocId] = match;
 
-      if (hTag && hInner) {
+      if (embedDocId) {
+        blocks.push({
+          type: 'embed',
+          embedUrl: `https://drive.google.com/file/d/${embedDocId}/preview`,
+          externalUrl: `https://drive.google.com/file/d/${embedDocId}/view`,
+          title: 'Documento / Audiovisual incrustado',
+        });
+      } else if (hTag && hInner) {
         const text = stripTags(hInner).replace(/\s+/g, ' ').trim();
         if (text.length >= 2 && !isBoilerplateText(text)) {
           blocks.push({

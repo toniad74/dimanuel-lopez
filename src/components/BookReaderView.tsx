@@ -19,7 +19,7 @@ export type BookId =
   | 'las-abuelas';
 
 interface BookBlock {
-  type: 'heading' | 'paragraph' | 'list-item' | 'image';
+  type: 'heading' | 'paragraph' | 'list-item' | 'image' | 'embed';
   level?: number;
   text?: string;
   html?: string;
@@ -27,6 +27,9 @@ interface BookBlock {
   alt?: string;
   width?: number;
   height?: number;
+  embedUrl?: string;
+  externalUrl?: string;
+  title?: string;
 }
 
 interface BookChapter {
@@ -49,6 +52,13 @@ interface BookDocument {
   chapters: BookChapter[];
 }
 
+interface ActiveMediaModal {
+  title: string;
+  embedUrl: string;
+  externalUrl: string;
+  kind: 'youtube' | 'drive-file' | 'slides';
+}
+
 interface BookReaderViewProps {
   activeBookId: BookId;
   onSelectBook: (id: BookId) => void;
@@ -59,6 +69,37 @@ function normalize(str: string) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+}
+
+function toYouTubeEmbed(url: string): string | null {
+  const m1 = url.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/i);
+  if (m1) return `https://www.youtube.com/embed/${m1[1]}?autoplay=1`;
+  const m2 = url.match(/[?&]v=([A-Za-z0-9_-]{6,})/i);
+  if (m2) return `https://www.youtube.com/embed/${m2[1]}?autoplay=1`;
+  const m3 = url.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]{6,})/i);
+  if (m3) return `https://www.youtube.com/embed/${m3[1]}?autoplay=1`;
+  return null;
+}
+
+function toDrivePreview(url: string): string | null {
+  const m = url.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/i);
+  if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+  return null;
+}
+
+function toSlidesEmbed(url: string): string | null {
+  if (/docs\.google\.com\/presentation\/d\//i.test(url)) {
+    return url.replace(/\/pub(\?|$)/i, '/embed$1');
+  }
+  return null;
+}
+
+function matchInternalBook(url: string): BookId | null {
+  if (/sites\.google\.com\/view\/juan-dimanuel/i.test(url)) return 'juan-dimanuel';
+  if (/sites\.google\.com\/view\/maria-lopez-alvarez/i.test(url)) return 'maria-lopez';
+  if (/sites\.google\.com\/view\/las-abuelas/i.test(url)) return 'las-abuelas';
+  if (/sites\.google\.com\/view\/familia-dimanuel/i.test(url)) return 'familia-dimanuel';
+  return null;
 }
 
 type RenderGroup =
@@ -99,15 +140,19 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [showMobileToc, setShowMobileToc] = useState(false);
   const [zoomedImage, setZoomedImage] = useState<{ src: string; alt?: string } | null>(null);
+  const [mediaModal, setMediaModal] = useState<ActiveMediaModal | null>(null);
 
   useEffect(() => {
-    if (!zoomedImage) return;
+    if (!zoomedImage && !mediaModal) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setZoomedImage(null);
+      if (e.key === 'Escape') {
+        setZoomedImage(null);
+        setMediaModal(null);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [zoomedImage]);
+  }, [zoomedImage, mediaModal]);
 
   useEffect(() => {
     let cancelled = false;
@@ -167,7 +212,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
     0
   );
   const totalImagesAllBooks = liveSources.sources.reduce(
-    (sum, s) => sum + (('imageCount' in s && typeof s.imageCount === 'number' ? s.imageCount : 0)),
+    (sum, s) => sum + ('imageCount' in s && typeof s.imageCount === 'number' ? s.imageCount : 0),
     0
   );
 
@@ -189,6 +234,51 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
     window.scrollTo({ top: 180, behavior: 'smooth' });
   };
 
+  // Intercept inline word-links inside narrative paragraphs so videos, Drive photos/PDFs/audio, Slides and other Tomos open seamlessly inside the app!
+  const handleRichTextClick = (e: React.MouseEvent<HTMLElement>) => {
+    const anchor = (e.target as HTMLElement).closest('a') as HTMLAnchorElement | null;
+    if (!anchor) return;
+    const href = anchor.getAttribute('href') || '';
+    const kind = anchor.getAttribute('data-kind') || '';
+    const label = anchor.textContent?.trim() || 'Recurso multimedia';
+
+    if (kind === 'book') {
+      const targetBook = matchInternalBook(href);
+      if (targetBook) {
+        e.preventDefault();
+        onSelectBook(targetBook);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    if (kind === 'youtube') {
+      const embedUrl = toYouTubeEmbed(href);
+      if (embedUrl) {
+        e.preventDefault();
+        setMediaModal({ title: label, embedUrl, externalUrl: href, kind: 'youtube' });
+      }
+      return;
+    }
+
+    if (kind === 'drive-file') {
+      const embedUrl = toDrivePreview(href);
+      if (embedUrl) {
+        e.preventDefault();
+        setMediaModal({ title: label, embedUrl, externalUrl: href, kind: 'drive-file' });
+      }
+      return;
+    }
+
+    if (kind === 'slides') {
+      const embedUrl = toSlidesEmbed(href);
+      if (embedUrl) {
+        e.preventDefault();
+        setMediaModal({ title: label, embedUrl, externalUrl: href, kind: 'slides' });
+      }
+    }
+  };
+
   return (
     <div>
       <span className="section-eyebrow">
@@ -198,10 +288,10 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
       </span>
       <h2 className="section-heading">La Obra Completa — Familia Dimanuel · López</h2>
       <p className="section-lead">
-        Todos los textos narrativos, semblanzas, fotografías, documentos, poemas
-        e investigaciones íntegras recopiladas por{' '}
-        <strong>José Dimanuel López</strong>, organizados en cuatro tomos
-        interactivos.
+        Todos los textos íntegros, fotografías, documentos, vídeos, audios y
+        enlaces recopilados por <strong>José Dimanuel López</strong>. Pulsa
+        sobre cualquier palabra subrayada (🎬 vídeo, 📄 foto/documento/audio, 📍
+        mapa, 📖 otro tomo) para abrirlo directamente aquí.
       </p>
 
       {/* 4 Volumes Selector */}
@@ -359,7 +449,10 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
           </aside>
 
           {/* Main Book Reading Surface */}
-          <article className={`book-paper font-${fontScale}`}>
+          <article
+            className={`book-paper font-${fontScale}`}
+            onClick={handleRichTextClick}
+          >
             <header className="book-paper-header">
               <div className="book-paper-eyebrow">
                 {book.tomo} · {book.chapterCount} capítulos ·{' '}
@@ -440,6 +533,33 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                         }
 
                         const block = grp.block;
+                        if (block.type === 'embed' && block.embedUrl) {
+                          return (
+                            <div key={gIdx} className="book-inline-embed">
+                              <div className="live-embed-frame">
+                                <iframe
+                                  src={block.embedUrl}
+                                  title={block.title || 'Documento incrustado'}
+                                  loading="lazy"
+                                  allow="autoplay; fullscreen"
+                                  allowFullScreen
+                                />
+                              </div>
+                              {block.externalUrl && (
+                                <div style={{ marginTop: '0.45rem', textAlign: 'right' }}>
+                                  <a
+                                    href={block.externalUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    style={{ fontSize: '0.84rem', fontWeight: 600 }}
+                                  >
+                                    Abrir documento a pantalla completa ↗
+                                  </a>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
                         if (block.type === 'heading') {
                           return (
                             <h5 key={gIdx} className="book-subheading">
@@ -505,7 +625,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
         </div>
       )}
 
-      {/* Fullscreen Image Zoom Modal for Book Illustrations & Documents */}
+      {/* Fullscreen Image Zoom Modal */}
       {zoomedImage && (
         <div
           className="book-img-lightbox"
@@ -528,6 +648,51 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
           {zoomedImage.alt && (
             <div className="book-img-lightbox-cap">{zoomedImage.alt}</div>
           )}
+        </div>
+      )}
+
+      {/* In-App Media Modal for Inline Word Links (YouTube, Drive Photos/PDFs/Audio/Video, Slides) */}
+      {mediaModal && (
+        <div
+          className="book-img-lightbox"
+          onClick={() => setMediaModal(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="book-media-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="book-media-modal-bar">
+              <strong style={{ color: '#fffdf9' }}>{mediaModal.title}</strong>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <a
+                  href={mediaModal.externalUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="lb-btn"
+                  style={{ textDecoration: 'none' }}
+                >
+                  Abrir fuera <ExternalLink size={14} />
+                </a>
+                <button
+                  className="lb-btn"
+                  onClick={() => setMediaModal(null)}
+                  aria-label="Cerrar visor"
+                >
+                  <X size={16} /> Cerrar
+                </button>
+              </div>
+            </div>
+            <div className="book-media-modal-frame">
+              <iframe
+                src={mediaModal.embedUrl}
+                title={mediaModal.title}
+                allow="autoplay; fullscreen"
+                allowFullScreen
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>
