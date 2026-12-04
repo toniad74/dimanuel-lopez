@@ -1,32 +1,80 @@
-import React, { useEffect, useState } from 'react';
-import { BookMarked, BookOpen, Images, MapPin } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { ArrowUp, BookMarked, BookOpen, Images, MapPin } from 'lucide-react';
 import photosData from './data/photos.json';
 import type { PhotoItem, UserNoteMap, UserPhotoNote } from './types';
 import { HomeView } from './components/HomeView';
-import { GalleryView } from './components/GalleryView';
-import { TributeView } from './components/TributeView';
-import { BookReaderView, type BookId } from './components/BookReaderView';
-import { LightboxModal } from './components/LightboxModal';
+import type { BookId } from './components/BookReaderView';
 import {
   savePhotoNoteToCloud,
   subscribeToPhotoNotes,
   type CloudStatus,
 } from './lib/firebaseNotes';
 
+// Code-split heavy views so initial mobile load is blazing fast
+const BookReaderView = lazy(() =>
+  import('./components/BookReaderView').then((m) => ({ default: m.BookReaderView }))
+);
+const GalleryView = lazy(() =>
+  import('./components/GalleryView').then((m) => ({ default: m.GalleryView }))
+);
+const TributeView = lazy(() =>
+  import('./components/TributeView').then((m) => ({ default: m.TributeView }))
+);
+const LightboxModal = lazy(() =>
+  import('./components/LightboxModal').then((m) => ({ default: m.LightboxModal }))
+);
+
 type TabId = 'inicio' | 'libro' | 'album' | 'homenaje';
 
-const STORAGE_KEY = 'album-dimanuel-lopez-notes-v1';
+const VALID_BOOKS: BookId[] = [
+  'familia-dimanuel',
+  'juan-dimanuel',
+  'maria-lopez',
+  'las-abuelas',
+];
 
+const STORAGE_KEY = 'album-dimanuel-lopez-notes-v1';
 const ALL_PHOTOS = photosData as PhotoItem[];
 
+function parseHash(): {
+  tab: TabId;
+  bookId: BookId;
+  chapterIndex: number;
+  decade: string;
+} {
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  const parts = raw.split('/').filter(Boolean);
+  const first = parts[0];
+
+  if (first === 'libro') {
+    const maybeBook = parts[1] as BookId;
+    const bookId = VALID_BOOKS.includes(maybeBook) ? maybeBook : 'familia-dimanuel';
+    const chapNum = parseInt(parts[2] || '1', 10);
+    const chapterIndex = Number.isFinite(chapNum) && chapNum >= 1 ? chapNum - 1 : 0;
+    return { tab: 'libro', bookId, chapterIndex, decade: 'Todas' };
+  }
+  if (first === 'album') {
+    const decade = parts[1] ? decodeURIComponent(parts[1]) : 'Todas';
+    return { tab: 'album', bookId: 'familia-dimanuel', chapterIndex: 0, decade };
+  }
+  if (first === 'homenaje') {
+    return { tab: 'homenaje', bookId: 'familia-dimanuel', chapterIndex: 0, decade: 'Todas' };
+  }
+  return { tab: 'inicio', bookId: 'familia-dimanuel', chapterIndex: 0, decade: 'Todas' };
+}
+
 export function App() {
-  const [activeTab, setActiveTab] = useState<TabId>('inicio');
-  const [activeBookId, setActiveBookId] = useState<BookId>('familia-dimanuel');
-  const [selectedDecade, setSelectedDecade] = useState<string>('Todas');
+  const initial = parseHash();
+  const [activeTab, setActiveTab] = useState<TabId>(initial.tab);
+  const [activeBookId, setActiveBookId] = useState<BookId>(initial.bookId);
+  const [chapterIndex, setChapterIndex] = useState<number>(initial.chapterIndex);
+  const [selectedDecade, setSelectedDecade] = useState<string>(initial.decade);
   const [selectedCategory, setSelectedCategory] = useState<string>('Todas');
   const [selectedPerson, setSelectedPerson] = useState<string>('Todos');
   const [selectedPlace, setSelectedPlace] = useState<string>('Todos');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
   const [notes, setNotes] = useState<UserNoteMap>(() => {
     try {
@@ -45,11 +93,39 @@ export function App() {
     slideshow: boolean;
   } | null>(null);
 
+  // Sync browser Back/Forward with URL hash
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHash();
+      setActiveTab(parsed.tab);
+      if (parsed.tab === 'libro') {
+        setActiveBookId(parsed.bookId);
+        setChapterIndex(parsed.chapterIndex);
+      } else if (parsed.tab === 'album') {
+        setSelectedDecade(parsed.decade);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Reading progress bar & floating Scroll-to-Top button
+  useEffect(() => {
+    const onScroll = () => {
+      const top = window.scrollY;
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(docHeight > 0 ? Math.min(100, (top / docHeight) * 100) : 0);
+      setShowScrollTop(top > 450);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [activeTab]);
+
   useEffect(() => {
     const unsubscribe = subscribeToPhotoNotes(
-      (cloudNotes) => {
-        setNotes(cloudNotes);
-      },
+      (cloudNotes) => setNotes(cloudNotes),
       (status) => setCloudStatus(status)
     );
     return unsubscribe;
@@ -63,14 +139,32 @@ export function App() {
     }
   }, [notes]);
 
+  const updateHash = (hash: string) => {
+    if (window.location.hash !== hash) {
+      window.history.pushState(null, '', hash);
+    }
+  };
+
   const navigate = (tab: TabId) => {
     setActiveTab(tab);
+    if (tab === 'inicio') updateHash('#inicio');
+    else if (tab === 'libro') updateHash(`#libro/${activeBookId}/${chapterIndex + 1}`);
+    else if (tab === 'album') updateHash(selectedDecade === 'Todas' ? '#album' : `#album/${selectedDecade}`);
+    else if (tab === 'homenaje') updateHash('#homenaje');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenBook = (bookId: BookId) => {
+  const handleOpenBook = (bookId: BookId, chapIdx = 0) => {
     setActiveBookId(bookId);
-    navigate('libro');
+    setChapterIndex(chapIdx);
+    setActiveTab('libro');
+    updateHash(`#libro/${bookId}/${chapIdx + 1}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleChangeChapter = (idx: number) => {
+    setChapterIndex(idx);
+    updateHash(`#libro/${activeBookId}/${idx + 1}`);
   };
 
   const handleSelectDecade = (decade: string) => {
@@ -79,7 +173,9 @@ export function App() {
     setSelectedPerson('Todos');
     setSelectedPlace('Todos');
     setSearchQuery('');
-    navigate('album');
+    setActiveTab('album');
+    updateHash(decade === 'Todas' ? '#album' : `#album/${decade}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleResetFilters = () => {
@@ -88,6 +184,7 @@ export function App() {
     setSelectedPerson('Todos');
     setSelectedPlace('Todos');
     setSearchQuery('');
+    updateHash('#album');
   };
 
   const handleOpenPhoto = (
@@ -134,6 +231,13 @@ export function App() {
 
   return (
     <div>
+      {/* Subtle Top Reading Progress Bar */}
+      <div
+        className="reading-progress"
+        style={{ width: `${scrollProgress}%` }}
+        aria-hidden="true"
+      />
+
       {/* Sticky Header — Streamlined 4 Non-Redundant Sections */}
       <header className="site-header">
         <div className="header-inner">
@@ -187,40 +291,53 @@ export function App() {
           />
         )}
 
-        {activeTab === 'libro' && (
-          <BookReaderView
-            activeBookId={activeBookId}
-            onSelectBook={setActiveBookId}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="card-editorial" style={{ textAlign: 'center', padding: '3rem' }}>
+              Cargando sección…
+            </div>
+          }
+        >
+          {activeTab === 'libro' && (
+            <BookReaderView
+              activeBookId={activeBookId}
+              chapterIndex={chapterIndex}
+              onSelectBook={handleOpenBook}
+              onChangeChapter={handleChangeChapter}
+            />
+          )}
 
-        {activeTab === 'album' && (
-          <GalleryView
-            photos={ALL_PHOTOS}
-            notes={notes}
-            selectedDecade={selectedDecade}
-            selectedCategory={selectedCategory}
-            selectedPerson={selectedPerson}
-            selectedPlace={selectedPlace}
-            searchQuery={searchQuery}
-            onChangeDecade={setSelectedDecade}
-            onChangeCategory={setSelectedCategory}
-            onChangePerson={setSelectedPerson}
-            onChangePlace={setSelectedPlace}
-            onChangeSearch={setSearchQuery}
-            onResetFilters={handleResetFilters}
-            onOpenPhoto={handleOpenPhoto}
-            onExportNotes={handleExportNotes}
-          />
-        )}
+          {activeTab === 'album' && (
+            <GalleryView
+              photos={ALL_PHOTOS}
+              notes={notes}
+              selectedDecade={selectedDecade}
+              selectedCategory={selectedCategory}
+              selectedPerson={selectedPerson}
+              selectedPlace={selectedPlace}
+              searchQuery={searchQuery}
+              onChangeDecade={(dec) => {
+                setSelectedDecade(dec);
+                updateHash(dec === 'Todas' ? '#album' : `#album/${dec}`);
+              }}
+              onChangeCategory={setSelectedCategory}
+              onChangePerson={setSelectedPerson}
+              onChangePlace={setSelectedPlace}
+              onChangeSearch={setSearchQuery}
+              onResetFilters={handleResetFilters}
+              onOpenPhoto={handleOpenPhoto}
+              onExportNotes={handleExportNotes}
+            />
+          )}
 
-        {activeTab === 'homenaje' && (
-          <TributeView
-            photos={ALL_PHOTOS}
-            onOpenPhoto={(p, list) => handleOpenPhoto(p, list, false)}
-            onOpenBook={handleOpenBook}
-          />
-        )}
+          {activeTab === 'homenaje' && (
+            <TributeView
+              photos={ALL_PHOTOS}
+              onOpenPhoto={(p, list) => handleOpenPhoto(p, list, false)}
+              onOpenBook={handleOpenBook}
+            />
+          )}
+        </Suspense>
       </main>
 
       <footer className="site-footer">
@@ -228,20 +345,34 @@ export function App() {
         e investigación genealógica de José Dimanuel López.
       </footer>
 
+      {/* Floating Scroll-to-Top Button */}
+      {showScrollTop && (
+        <button
+          className="scroll-top-btn"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Subir arriba"
+          title="Subir arriba"
+        >
+          <ArrowUp size={18} />
+        </button>
+      )}
+
       {/* Lightbox & Slideshow Modal */}
       {lightboxState && (
-        <LightboxModal
-          photos={lightboxState.list}
-          currentIndex={lightboxState.index}
-          initialSlideshow={lightboxState.slideshow}
-          note={notes[lightboxState.list[lightboxState.index].id]}
-          cloudStatus={cloudStatus}
-          onClose={() => setLightboxState(null)}
-          onChangeIndex={(newIdx) =>
-            setLightboxState((prev) => (prev ? { ...prev, index: newIdx } : null))
-          }
-          onSaveNote={handleSaveNote}
-        />
+        <Suspense fallback={null}>
+          <LightboxModal
+            photos={lightboxState.list}
+            currentIndex={lightboxState.index}
+            initialSlideshow={lightboxState.slideshow}
+            note={notes[lightboxState.list[lightboxState.index].id]}
+            cloudStatus={cloudStatus}
+            onClose={() => setLightboxState(null)}
+            onChangeIndex={(newIdx) =>
+              setLightboxState((prev) => (prev ? { ...prev, index: newIdx } : null))
+            }
+            onSaveNote={handleSaveNote}
+          />
+        </Suspense>
       )}
     </div>
   );

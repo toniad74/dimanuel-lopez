@@ -135,6 +135,8 @@ function isBoilerplateText(text) {
   const t = text.trim();
   if (!t) return true;
   if (/^Volver a GENEALOG[IÍ]A$/i.test(t)) return true;
+  if (/^VOLVER AL BLOG\b/i.test(t)) return true;
+  if (/clica\s+(r[aá]pido\s+)?sobre la primera (imagen|diapositiva)/i.test(t)) return true;
   if (/^Buscar en este sitio$/i.test(t)) return true;
   if (/^Ir al contenido principal$/i.test(t)) return true;
   if (/^Ir a la navegaci[oó]n$/i.test(t)) return true;
@@ -337,20 +339,35 @@ async function parseGoogleSiteToBook(html, sourceMeta, cookies) {
   };
 
   for (const b of cleanBlocks) {
+    const looksLikeSentence =
+      b.text &&
+      (b.text.length > 68 ||
+        /^(Pinchando|Aqu[ií],|Mar[ií]a Dolores tuvo|Villanueva de la Fuente estaba|👉|Clica)/i.test(
+          b.text
+        ) ||
+        /\.\s+[A-ZÁÉÍÓÚÑ]/.test(b.text));
+
     const isMajorHeading =
       b.type === 'heading' &&
       b.text.length >= 3 &&
-      b.text.length <= 130 &&
-      !/^👉/.test(b.text);
+      !looksLikeSentence;
 
     const isCapsChapter =
       b.type === 'paragraph' &&
       b.text.length >= 8 &&
-      b.text.length <= 95 &&
+      b.text.length <= 68 &&
       /^(A\.|B\.|GENERACI[ÓO]N|APELLIDOS|MINER[ÍI]A|LA CAROLINA|COLONIZACI[ÓO]N|LAS ABUELAS|ELVIRA YEGLES|MAR[ÍI]A DOLORES|MAMALOLES|INFANCIA|JUVENTUD|MATRIMONIO|FAMILIA|EP[ÍI]LOGO)/i.test(
         b.text
       ) &&
       !b.html.includes('<a ');
+
+    const isDuplicateOfCurrent =
+      (isMajorHeading || isCapsChapter) &&
+      currentChapter.title.toLowerCase() === b.text.toLowerCase();
+
+    if (isDuplicateOfCurrent) {
+      continue;
+    }
 
     if ((isMajorHeading || isCapsChapter) && currentChapter.blocks.length > 0) {
       chapters.push(currentChapter);

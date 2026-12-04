@@ -1,5 +1,5 @@
 {
-  "lastSyncedAt": "2026-12-04T12:21:04.664Z",
+  "lastSyncedAt": "2026-12-04T12:32:07.617Z",
   "stats": {
     "surnames": "10",
     "people": "152",
@@ -15,11 +15,11 @@
       "url": "https://sites.google.com/view/familia-dimanuel",
       "description": "La investigación íntegra: 15 generaciones, colonización de Sierra Morena (1767), minería de La Carolina, estudio completo de apellidos, fotografías históricas y enlaces a las actas.",
       "status": "ok",
-      "contentHash": "fee79bee8b77",
-      "changedSinceLastSync": false,
-      "wordCount": 51516,
+      "contentHash": "da886d5f8457",
+      "changedSinceLastSync": true,
+      "wordCount": 51165,
       "imageCount": 280,
-      "chapterCount": 103,
+      "chapterCount": 82,
       "bookFile": "./data/books/familia-dimanuel.json"
     },
     {
@@ -30,9 +30,9 @@
       "url": "https://sites.google.com/view/juan-dimanuel",
       "description": "Relato biográfico completo de la vida del abuelo Juan (1924–2009), desde su infancia en Las Navas de Tolosa hasta las minas de Los Guindos y la vida familiar.",
       "status": "ok",
-      "contentHash": "c674e62fc03d",
-      "changedSinceLastSync": false,
-      "wordCount": 11787,
+      "contentHash": "52bfe2669e88",
+      "changedSinceLastSync": true,
+      "wordCount": 11778,
       "imageCount": 35,
       "chapterCount": 14,
       "bookFile": "./data/books/juan-dimanuel.json"
@@ -60,9 +60,9 @@
       "url": "https://sites.google.com/view/las-abuelas/inicio",
       "description": "Relato íntegro dedicado a las bisabuelas Elvira Yegles Durillo (1897–1970) y María Dolores Álvarez Gómez (1900–1986).",
       "status": "ok",
-      "contentHash": "e3aa9995eab3",
-      "changedSinceLastSync": false,
-      "wordCount": 9643,
+      "contentHash": "c389e34264ad",
+      "changedSinceLastSync": true,
+      "wordCount": 9626,
       "imageCount": 24,
       "chapterCount": 8,
       "bookFile": "./data/books/las-abuelas.json"

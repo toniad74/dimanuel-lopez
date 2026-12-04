@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
+  Check,
   ChevronLeft,
   ChevronRight,
   Download,
   ExternalLink,
+  Link2,
   List,
   Search,
   Type,
@@ -63,7 +65,9 @@ interface ActiveMediaModal {
 
 interface BookReaderViewProps {
   activeBookId: BookId;
-  onSelectBook: (id: BookId) => void;
+  chapterIndex: number;
+  onSelectBook: (id: BookId, chapterIdx?: number) => void;
+  onChangeChapter: (idx: number) => void;
 }
 
 function normalize(str: string) {
@@ -108,12 +112,16 @@ type RenderGroup =
   | { kind: 'block'; block: BookBlock }
   | { kind: 'images'; images: BookBlock[] };
 
+function isSmallCrest(img: BookBlock) {
+  return Boolean(img.width && img.height && img.width < 170 && img.height < 170);
+}
+
 function groupBlocksForDisplay(blocks: BookBlock[]): RenderGroup[] {
   const groups: RenderGroup[] = [];
   for (const b of blocks) {
     if (b.type === 'image' && b.src) {
       const last = groups[groups.length - 1];
-      if (last && last.kind === 'images') {
+      if (last && last.kind === 'images' && isSmallCrest(last.images[0]) === isSmallCrest(b)) {
         last.images.push(b);
       } else {
         groups.push({ kind: 'images', images: [b] });
@@ -127,20 +135,34 @@ function groupBlocksForDisplay(blocks: BookBlock[]): RenderGroup[] {
 
 const bookCache = new Map<string, BookDocument>();
 
+async function fetchBook(id: BookId): Promise<BookDocument> {
+  const cached = bookCache.get(id);
+  if (cached) return cached;
+  const res = await fetch(`./data/books/${id}.json`);
+  if (!res.ok) throw new Error(`No se pudo cargar el tomo (${res.status})`);
+  const data = (await res.json()) as BookDocument;
+  bookCache.set(id, data);
+  return data;
+}
+
 export const BookReaderView: React.FC<BookReaderViewProps> = ({
   activeBookId,
+  chapterIndex,
   onSelectBook,
+  onChangeChapter,
 }) => {
   const [book, setBook] = useState<BookDocument | null>(
     () => bookCache.get(activeBookId) || null
   );
+  const [allBooks, setAllBooks] = useState<BookDocument[]>([]);
   const [loading, setLoading] = useState(!bookCache.has(activeBookId));
   const [error, setError] = useState<string | null>(null);
-  const [chapterIndex, setChapterIndex] = useState(0);
   const [readMode, setReadMode] = useState<'chapter' | 'full'>('chapter');
   const [fontScale, setFontScale] = useState<'normal' | 'large' | 'xlarge'>('normal');
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchScope, setSearchScope] = useState<'current' | 'all'>('current');
   const [showMobileToc, setShowMobileToc] = useState(false);
+  const [copiedChapter, setCopiedChapter] = useState<string | null>(null);
   const [zoomedImage, setZoomedImage] = useState<{ src: string; alt?: string } | null>(null);
   const [mediaModal, setMediaModal] = useState<ActiveMediaModal | null>(null);
 
@@ -158,8 +180,6 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
 
   useEffect(() => {
     let cancelled = false;
-    setChapterIndex(0);
-    setSearchQuery('');
     setShowMobileToc(false);
 
     const cached = bookCache.get(activeBookId);
@@ -172,14 +192,9 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
 
     setLoading(true);
     setError(null);
-    fetch(`./data/books/${activeBookId}.json`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`No se pudo cargar el tomo (${res.status})`);
-        return res.json() as Promise<BookDocument>;
-      })
+    fetchBook(activeBookId)
       .then((data) => {
         if (cancelled) return;
-        bookCache.set(activeBookId, data);
         setBook(data);
         setLoading(false);
       })
@@ -193,6 +208,19 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
       cancelled = true;
     };
   }, [activeBookId]);
+
+  // Load all 4 books on demand when user activates 4-volume global search
+  useEffect(() => {
+    if (searchScope !== 'all' || allBooks.length === 4) return;
+    const ids: BookId[] = ['familia-dimanuel', 'juan-dimanuel', 'maria-lopez', 'las-abuelas'];
+    Promise.all(ids.map((id) => fetchBook(id)))
+      .then((loaded) => setAllBooks(loaded))
+      .catch(() => {});
+  }, [searchScope, allBooks.length]);
+
+  const safeChapterIndex = book
+    ? Math.min(Math.max(0, chapterIndex), Math.max(0, book.chapters.length - 1))
+    : 0;
 
   const matchingChapters = useMemo(() => {
     if (!book) return [];
@@ -209,6 +237,42 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
       .filter((x) => x.matches > 0);
   }, [book, searchQuery]);
 
+  const globalResults = useMemo(() => {
+    if (searchScope !== 'all') return [];
+    const q = normalize(searchQuery.trim());
+    if (q.length < 2) return [];
+    const out: Array<{
+      bookId: BookId;
+      tomo: string;
+      shortTitle: string;
+      chapterIdx: number;
+      chapterTitle: string;
+      snippet: string;
+      matches: number;
+    }> = [];
+    for (const b of allBooks) {
+      b.chapters.forEach((ch, idx) => {
+        const hitBlock = ch.blocks.find((bl) => bl.text && normalize(bl.text).includes(q));
+        const titleHit = normalize(ch.title).includes(q);
+        if (hitBlock || titleHit) {
+          const matches =
+            (titleHit ? 1 : 0) +
+            ch.blocks.filter((bl) => bl.text && normalize(bl.text).includes(q)).length;
+          out.push({
+            bookId: b.id,
+            tomo: b.tomo,
+            shortTitle: b.shortTitle,
+            chapterIdx: idx,
+            chapterTitle: ch.title,
+            snippet: hitBlock?.text ? hitBlock.text.slice(0, 150) + '…' : ch.title,
+            matches,
+          });
+        }
+      });
+    }
+    return out;
+  }, [searchScope, searchQuery, allBooks]);
+
   const totalWordsAllBooks = liveSources.sources.reduce(
     (sum, s) => sum + (s.wordCount || 0),
     0
@@ -220,23 +284,29 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
 
   const visibleChapters: BookChapter[] = useMemo(() => {
     if (!book) return [];
-    if (searchQuery.trim()) {
+    if (searchScope === 'current' && searchQuery.trim()) {
       return matchingChapters.map((m) => m.ch);
     }
     if (readMode === 'full') return book.chapters;
-    const current = book.chapters[chapterIndex] || book.chapters[0];
+    const current = book.chapters[safeChapterIndex] || book.chapters[0];
     return current ? [current] : [];
-  }, [book, readMode, chapterIndex, searchQuery, matchingChapters]);
+  }, [book, readMode, safeChapterIndex, searchQuery, searchScope, matchingChapters]);
 
   const goChapter = (idx: number) => {
-    setChapterIndex(idx);
+    onChangeChapter(idx);
     setReadMode('chapter');
     setSearchQuery('');
     setShowMobileToc(false);
     window.scrollTo({ top: 180, behavior: 'smooth' });
   };
 
-  // Intercept inline word-links inside narrative paragraphs so videos, Drive photos/PDFs/audio, Slides and other Tomos open seamlessly inside the app!
+  const handleCopyChapterLink = (chIdx: number, chId: string) => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}#libro/${activeBookId}/${chIdx + 1}`;
+    navigator.clipboard?.writeText(shareUrl).catch(() => {});
+    setCopiedChapter(chId);
+    window.setTimeout(() => setCopiedChapter(null), 2200);
+  };
+
   const handleRichTextClick = (e: React.MouseEvent<HTMLElement>) => {
     const anchor = (e.target as HTMLElement).closest('a') as HTMLAnchorElement | null;
     if (!anchor) return;
@@ -248,7 +318,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
       const targetBook = matchInternalBook(href);
       if (targetBook) {
         e.preventDefault();
-        onSelectBook(targetBook);
+        onSelectBook(targetBook, 0);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
       return;
@@ -308,7 +378,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
             <button
               key={src.id}
               className={`book-volume-card ${isActive ? 'active' : ''}`}
-              onClick={() => onSelectBook(src.id as BookId)}
+              onClick={() => onSelectBook(src.id as BookId, 0)}
             >
               <div className="book-volume-tomo">{src.tomo}</div>
               <div className="book-volume-title">{src.shortTitle}</div>
@@ -330,7 +400,11 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
             <input
               type="text"
               className="search-input"
-              placeholder={`Buscar en ${book.tomo} (ej. Yegler, Los Guindos, Jorairátar, canarios, caracola)...`}
+              placeholder={
+                searchScope === 'all'
+                  ? 'Buscar en los 4 tomos a la vez (ej. Jorairátar, canarios, caracola, Yegler)...'
+                  : `Buscar en ${book.tomo} (ej. Yegler, Los Guindos, Jorairátar, canarios)...`
+              }
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -346,6 +420,14 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
           </div>
 
           <div className="book-toolbar-actions">
+            <button
+              className={`pill-btn ${searchScope === 'all' ? 'active' : ''}`}
+              onClick={() => setSearchScope((s) => (s === 'current' ? 'all' : 'current'))}
+              title="Buscar simultáneamente en los 4 tomos"
+            >
+              {searchScope === 'all' ? 'Buscando en 4 tomos' : 'Buscar en 4 tomos'}
+            </button>
+
             <button
               className="pill-btn mobile-toc-btn"
               onClick={() => setShowMobileToc((s) => !s)}
@@ -409,6 +491,45 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
         </div>
       )}
 
+      {/* Global 4-Volume Search Results */}
+      {searchScope === 'all' && searchQuery.trim().length >= 2 && (
+        <div className="card-editorial" style={{ marginBottom: '1.5rem' }}>
+          <div style={{ marginBottom: '0.75rem', fontWeight: 600 }}>
+            Resultados en los 4 tomos para «{searchQuery}» ({globalResults.length} capítulos):
+          </div>
+          {globalResults.length === 0 ? (
+            <p style={{ margin: 0, color: 'var(--ink-muted)' }}>
+              No se encontraron coincidencias en ninguno de los 4 tomos.
+            </p>
+          ) : (
+            <div className="global-search-results">
+              {globalResults.slice(0, 30).map((r) => (
+                <button
+                  key={`${r.bookId}-${r.chapterIdx}`}
+                  className="global-search-item"
+                  onClick={() => {
+                    setSearchScope('current');
+                    setSearchQuery('');
+                    setReadMode('chapter');
+                    onSelectBook(r.bookId, r.chapterIdx);
+                    window.scrollTo({ top: 180, behavior: 'smooth' });
+                  }}
+                >
+                  <div className="global-search-meta">
+                    <span>
+                      {r.tomo} · {r.shortTitle} · Cap. {r.chapterIdx + 1}
+                    </span>
+                    <span className="toc-match-badge">{r.matches}</span>
+                  </div>
+                  <div className="global-search-title">{r.chapterTitle}</div>
+                  <div className="global-search-snippet">{r.snippet}</div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {loading && (
         <div className="card-editorial" style={{ textAlign: 'center', padding: '3rem' }}>
           Cargando tomo completo…
@@ -432,7 +553,8 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
             </div>
             <nav className="book-toc-list" aria-label="Índice de capítulos">
               {matchingChapters.map(({ ch, idx, matches }) => {
-                const isCurrent = readMode === 'chapter' && !searchQuery && idx === chapterIndex;
+                const isCurrent =
+                  readMode === 'chapter' && !searchQuery && idx === safeChapterIndex;
                 return (
                   <button
                     key={ch.id}
@@ -465,7 +587,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
               <p className="book-paper-desc">{book.description}</p>
             </header>
 
-            {searchQuery.trim() && (
+            {searchScope === 'current' && searchQuery.trim() && (
               <div className="book-search-banner">
                 Mostrando <strong>{matchingChapters.length}</strong> capítulos que
                 contienen «{searchQuery}»
@@ -482,24 +604,62 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                 const groups = groupBlocksForDisplay(ch.blocks);
                 return (
                   <section key={ch.id} className="book-chapter">
-                    <div className="book-chapter-num">
-                      Capítulo {realIdx + 1} de {book.chapters.length}
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <div className="book-chapter-num">
+                        Capítulo {realIdx + 1} de {book.chapters.length}
+                      </div>
+                      <button
+                        className="pill-btn"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          fontSize: '0.78rem',
+                          padding: '0.25rem 0.65rem',
+                        }}
+                        onClick={() => handleCopyChapterLink(realIdx, ch.id)}
+                      >
+                        {copiedChapter === ch.id ? (
+                          <>
+                            <Check size={13} /> ¡Enlace copiado!
+                          </>
+                        ) : (
+                          <>
+                            <Link2 size={13} /> Compartir capítulo
+                          </>
+                        )}
+                      </button>
                     </div>
                     <h4 className="book-chapter-title">{ch.title}</h4>
 
                     <div className="book-chapter-body">
                       {groups.map((grp, gIdx) => {
                         if (grp.kind === 'images') {
+                          const smallGroup = isSmallCrest(grp.images[0]);
                           const isMulti = grp.images.length > 1;
                           return (
                             <div
                               key={gIdx}
-                              className={isMulti ? 'book-image-grid' : 'book-image-single'}
+                              className={
+                                smallGroup
+                                  ? 'book-crest-row'
+                                  : isMulti
+                                    ? 'book-image-grid'
+                                    : 'book-image-single'
+                              }
                             >
                               {grp.images.map((img, iIdx) => (
                                 <figure
                                   key={iIdx}
-                                  className="book-figure"
+                                  className={smallGroup ? 'book-figure-small' : 'book-figure'}
                                   onClick={() =>
                                     setZoomedImage({ src: img.src!, alt: img.alt })
                                   }
@@ -519,9 +679,11 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                                       width={img.width}
                                       height={img.height}
                                     />
-                                    <span className="book-zoom-hint">
-                                      <ZoomIn size={14} /> Ampliar
-                                    </span>
+                                    {!smallGroup && (
+                                      <span className="book-zoom-hint">
+                                        <ZoomIn size={14} /> Ampliar
+                                      </span>
+                                    )}
                                   </div>
                                   {img.alt && (
                                     <figcaption className="book-figcaption">
@@ -604,19 +766,19 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
               <footer className="book-chapter-nav">
                 <button
                   className="btn-secondary"
-                  disabled={chapterIndex === 0}
-                  onClick={() => goChapter(Math.max(0, chapterIndex - 1))}
+                  disabled={safeChapterIndex === 0}
+                  onClick={() => goChapter(Math.max(0, safeChapterIndex - 1))}
                 >
                   <ChevronLeft size={16} /> Capítulo anterior
                 </button>
                 <span style={{ color: 'var(--ink-muted)', fontSize: '0.92rem' }}>
-                  {chapterIndex + 1} / {book.chapters.length}
+                  {safeChapterIndex + 1} / {book.chapters.length}
                 </span>
                 <button
                   className="btn-primary"
-                  disabled={chapterIndex >= book.chapters.length - 1}
+                  disabled={safeChapterIndex >= book.chapters.length - 1}
                   onClick={() =>
-                    goChapter(Math.min(book.chapters.length - 1, chapterIndex + 1))
+                    goChapter(Math.min(book.chapters.length - 1, safeChapterIndex + 1))
                   }
                 >
                   Capítulo siguiente <ChevronRight size={16} />
@@ -677,7 +839,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
         </div>
       )}
 
-      {/* In-App Media Modal for Inline Word Links (YouTube, Drive Photos/PDFs/Audio/Video, Slides) */}
+      {/* In-App Media Modal for Inline Word Links */}
       {mediaModal && (
         <div
           className="book-img-lightbox"

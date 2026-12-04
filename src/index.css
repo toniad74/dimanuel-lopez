@@ -1953,3 +1953,111 @@ button {
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   flex-wrap: wrap;
 }
+
+
+/* Reading Progress Bar, Floating Scroll-to-Top, Small Crests & 4-Volume Global Search */
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #b88b4a, #7a3b34);
+  z-index: 60;
+  transition: width 0.1s linear;
+}
+
+.scroll-top-btn {
+  position: fixed;
+  right: 1.4rem;
+  bottom: 1.5rem;
+  z-index: 50;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--ink-primary);
+  color: #fffdf9;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-lifted);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.scroll-top-btn:hover {
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+  transform: translateY(-2px);
+}
+
+.book-crest-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  align-items: center;
+}
+
+.book-figure-small {
+  margin: 0;
+  padding: 0.35rem;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  cursor: zoom-in;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.book-figure-small img {
+  max-width: 120px;
+  max-height: 120px;
+  width: auto;
+  height: auto;
+  display: block;
+}
+
+.global-search-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 0.75rem;
+}
+
+.global-search-item {
+  text-align: left;
+  padding: 0.85rem 1rem;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  transition: all 0.15s ease;
+}
+
+.global-search-item:hover {
+  border-color: var(--accent-gold);
+  background: var(--accent-gold-soft);
+}
+
+.global-search-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-gold);
+}
+
+.global-search-title {
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  margin: 0.2rem 0;
+}
+
+.global-search-snippet {
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
