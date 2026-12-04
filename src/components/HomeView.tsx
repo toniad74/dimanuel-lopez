@@ -61,7 +61,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <Sparkles size={15} /> Libro Interactivo y Álbum Familiar · Siglo XVI–Actualidad
           </span>
           <h1 className="hero-title">
-            Álbum de Familia <em>Dimanuel · López</em>
+            Álbum de Familia
+            <br />
+            <em>Dimanuel · López</em>
           </h1>
           <p className="hero-text">
             La obra completa de investigación genealógica y biográfica de{' '}
