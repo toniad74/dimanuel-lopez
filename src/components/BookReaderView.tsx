@@ -5,6 +5,7 @@ import {
   ChevronRight,
   ExternalLink,
   List,
+  RotateCw,
   Search,
   Type,
   X,
@@ -140,6 +141,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [showMobileToc, setShowMobileToc] = useState(false);
   const [zoomedImage, setZoomedImage] = useState<{ src: string; alt?: string } | null>(null);
+  const [zoomRotation, setZoomRotation] = useState(0);
   const [mediaModal, setMediaModal] = useState<ActiveMediaModal | null>(null);
 
   useEffect(() => {
@@ -629,20 +631,48 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
       {zoomedImage && (
         <div
           className="book-img-lightbox"
-          onClick={() => setZoomedImage(null)}
+          onClick={() => {
+            setZoomedImage(null);
+            setZoomRotation(0);
+          }}
           role="dialog"
           aria-modal="true"
         >
-          <button
-            className="book-img-lightbox-close"
-            onClick={() => setZoomedImage(null)}
-            aria-label="Cerrar imagen"
+          <div
+            style={{
+              position: 'fixed',
+              top: '1.25rem',
+              right: '1.5rem',
+              display: 'flex',
+              gap: '0.5rem',
+            }}
+            onClick={(e) => e.stopPropagation()}
           >
-            <X size={20} /> Cerrar
-          </button>
+            <button
+              className="lb-btn"
+              onClick={() => setZoomRotation((r) => (r + 90) % 360)}
+              aria-label="Girar imagen 90 grados"
+            >
+              <RotateCw size={16} /> Girar 90°
+            </button>
+            <button
+              className="lb-btn"
+              onClick={() => {
+                setZoomedImage(null);
+                setZoomRotation(0);
+              }}
+              aria-label="Cerrar imagen"
+            >
+              <X size={18} /> Cerrar
+            </button>
+          </div>
           <img
             src={zoomedImage.src}
             alt={zoomedImage.alt || 'Imagen del libro'}
+            style={{
+              transform: `rotate(${zoomRotation}deg)`,
+              transition: 'transform 0.2s ease',
+            }}
             onClick={(e) => e.stopPropagation()}
           />
           {zoomedImage.alt && (
