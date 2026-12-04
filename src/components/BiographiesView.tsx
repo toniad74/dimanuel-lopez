@@ -1,18 +1,28 @@
 import React from 'react';
-import { Calendar, ExternalLink, Heart, Images, MapPin, Sparkles } from 'lucide-react';
+import { BookMarked, Calendar, ExternalLink, Heart, Images, MapPin, Sparkles } from 'lucide-react';
 import type { PhotoItem } from '../types';
+import type { BookId } from './BookReaderView';
 import { BIOGRAPHIES } from '../data/familyHistory';
 
 interface BiographiesViewProps {
   photos: PhotoItem[];
   onJumpToPhotos: (query: string) => void;
   onOpenPhoto: (photo: PhotoItem, list: PhotoItem[]) => void;
+  onOpenBook: (bookId: BookId) => void;
 }
+
+const BIO_TO_BOOK: Record<string, BookId> = {
+  'juan-dimanuel': 'juan-dimanuel',
+  'maria-lopez': 'maria-lopez',
+  'elvira-yegles': 'las-abuelas',
+  mamaloles: 'las-abuelas',
+};
 
 export const BiographiesView: React.FC<BiographiesViewProps> = ({
   photos,
   onJumpToPhotos,
   onOpenPhoto,
+  onOpenBook,
 }) => {
   return (
     <div>
@@ -96,6 +106,12 @@ export const BiographiesView: React.FC<BiographiesViewProps> = ({
                 <div className="bio-actions">
                   <button
                     className="btn-primary"
+                    onClick={() => onOpenBook(BIO_TO_BOOK[bio.id] || 'familia-dimanuel')}
+                  >
+                    <BookMarked size={16} /> Leer relato completo en el Libro
+                  </button>
+                  <button
+                    className="btn-secondary"
                     onClick={() => onJumpToPhotos(bio.photoQuery)}
                   >
                     <Images size={16} /> Ver fotos en el álbum
@@ -107,7 +123,7 @@ export const BiographiesView: React.FC<BiographiesViewProps> = ({
                     className="btn-secondary"
                     style={{ textDecoration: 'none' }}
                   >
-                    {bio.sourceLabel} <ExternalLink size={15} />
+                    Fuente original <ExternalLink size={15} />
                   </a>
                 </div>
               </div>

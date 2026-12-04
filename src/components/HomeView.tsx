@@ -1,6 +1,7 @@
 import React from 'react';
-import { BookOpen, Film, GitBranch, Heart, Images, Play, Sparkles } from 'lucide-react';
+import { BookMarked, BookOpen, Film, GitBranch, Heart, Images, Play, Sparkles } from 'lucide-react';
 import type { PhotoItem, UserNoteMap } from '../types';
+import type { BookId } from './BookReaderView';
 import { DECADES } from '../data/familyHistory';
 import liveSources from '../data/liveSources.json';
 
@@ -9,7 +10,8 @@ interface HomeViewProps {
   notes: UserNoteMap;
   onSelectDecade: (decade: string) => void;
   onOpenPhoto: (photo: PhotoItem, list: PhotoItem[]) => void;
-  onNavigate: (tab: 'inicio' | 'album' | 'biografias' | 'origenes' | 'homenaje') => void;
+  onNavigate: (tab: 'inicio' | 'libro' | 'album' | 'biografias' | 'origenes' | 'homenaje') => void;
+  onOpenBook: (bookId: BookId) => void;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
@@ -18,6 +20,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onSelectDecade,
   onOpenPhoto,
   onNavigate,
+  onOpenBook,
 }) => {
   // Pick 4 iconic archival portraits for the hero collage
   const featuredCandidates = [
@@ -66,6 +69,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="hero-actions">
             <button
               className="btn-primary"
+              onClick={() => onOpenBook('familia-dimanuel')}
+            >
+              <BookMarked size={18} /> Leer el Libro Completo (4 Tomos)
+            </button>
+            <button
+              className="btn-secondary"
               onClick={() => onNavigate('album')}
             >
               <Images size={18} /> Explorar las {photos.length} fotos
@@ -75,12 +84,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onClick={() => onNavigate('biografias')}
             >
               <Heart size={18} /> Los Abuelos y Las Abuelas
-            </button>
-            <button
-              className="btn-secondary"
-              onClick={() => onNavigate('origenes')}
-            >
-              <GitBranch size={18} /> Orígenes ({liveSources.stats.generations} gen.)
             </button>
           </div>
 

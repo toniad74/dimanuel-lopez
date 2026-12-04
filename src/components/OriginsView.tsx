@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  BookMarked,
   Compass,
   ExternalLink,
   GitBranch,
@@ -8,6 +9,7 @@ import {
   RefreshCw,
   ScrollText,
 } from 'lucide-react';
+import type { BookId } from './BookReaderView';
 import {
   ANCESTOR_TREE,
   EXTERNAL_TREES,
@@ -24,6 +26,7 @@ import liveSources from '../data/liveSources.json';
 
 interface OriginsViewProps {
   onJumpToPhotos: (query: string) => void;
+  onOpenBook: (bookId: BookId) => void;
 }
 
 const GEN_LABELS: Record<number, string> = {
@@ -35,7 +38,10 @@ const GEN_LABELS: Record<number, string> = {
   6: 'Generación de Nietos y Sobrinos',
 };
 
-export const OriginsView: React.FC<OriginsViewProps> = ({ onJumpToPhotos }) => {
+export const OriginsView: React.FC<OriginsViewProps> = ({
+  onJumpToPhotos,
+  onOpenBook,
+}) => {
   const [activeLoc, setActiveLoc] = useState(MAP_LOCATIONS[3]); // La Carolina default
   const generations = [1, 2, 3, 4, 5, 6];
 
@@ -56,6 +62,15 @@ export const OriginsView: React.FC<OriginsViewProps> = ({ onJumpToPhotos }) => {
         lo largo de hasta <strong>{liveSources.stats.generations} generaciones</strong>{' '}
         por José Dimanuel López en archivos históricos, FamilySearch y Geneanet.
       </p>
+
+      <div style={{ marginTop: '1.1rem' }}>
+        <button
+          className="btn-primary"
+          onClick={() => onOpenBook('familia-dimanuel')}
+        >
+          <BookMarked size={17} /> Leer la investigación íntegra en el Tomo I (51.500+ palabras)
+        </button>
+      </div>
 
       {/* Roots Map + Historical Timeline */}
       <div className="origins-grid">

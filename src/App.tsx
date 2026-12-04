@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Film, GitBranch, Heart, Images } from 'lucide-react';
+import { BookMarked, BookOpen, Film, GitBranch, Heart, Images } from 'lucide-react';
 import photosData from './data/photos.json';
 import type { PhotoItem, UserNoteMap, UserPhotoNote } from './types';
 import { HomeView } from './components/HomeView';
@@ -7,6 +7,7 @@ import { GalleryView } from './components/GalleryView';
 import { BiographiesView } from './components/BiographiesView';
 import { OriginsView } from './components/OriginsView';
 import { TributeView } from './components/TributeView';
+import { BookReaderView, type BookId } from './components/BookReaderView';
 import { LightboxModal } from './components/LightboxModal';
 import {
   savePhotoNoteToCloud,
@@ -14,7 +15,7 @@ import {
   type CloudStatus,
 } from './lib/firebaseNotes';
 
-type TabId = 'inicio' | 'album' | 'biografias' | 'origenes' | 'homenaje';
+type TabId = 'inicio' | 'libro' | 'album' | 'biografias' | 'origenes' | 'homenaje';
 
 const STORAGE_KEY = 'album-dimanuel-lopez-notes-v1';
 
@@ -22,6 +23,7 @@ const ALL_PHOTOS = photosData as PhotoItem[];
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('inicio');
+  const [activeBookId, setActiveBookId] = useState<BookId>('familia-dimanuel');
   const [selectedDecade, setSelectedDecade] = useState<string>('Todas');
   const [selectedCategory, setSelectedCategory] = useState<string>('Todas');
   const [selectedPerson, setSelectedPerson] = useState<string>('Todos');
@@ -66,6 +68,11 @@ export function App() {
   const navigate = (tab: TabId) => {
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenBook = (bookId: BookId) => {
+    setActiveBookId(bookId);
+    navigate('libro');
   };
 
   const handleSelectDecade = (decade: string) => {
@@ -157,6 +164,12 @@ export function App() {
               <BookOpen size={16} /> Portada
             </button>
             <button
+              className={`nav-tab ${activeTab === 'libro' ? 'active' : ''}`}
+              onClick={() => navigate('libro')}
+            >
+              <BookMarked size={16} /> Libro Completo
+            </button>
+            <button
               className={`nav-tab ${activeTab === 'album' ? 'active' : ''}`}
               onClick={() => navigate('album')}
             >
@@ -193,6 +206,14 @@ export function App() {
             onSelectDecade={handleSelectDecade}
             onOpenPhoto={(p, list) => handleOpenPhoto(p, list, false)}
             onNavigate={navigate}
+            onOpenBook={handleOpenBook}
+          />
+        )}
+
+        {activeTab === 'libro' && (
+          <BookReaderView
+            activeBookId={activeBookId}
+            onSelectBook={setActiveBookId}
           />
         )}
 
@@ -221,11 +242,15 @@ export function App() {
             photos={ALL_PHOTOS}
             onJumpToPhotos={handleJumpToPhotos}
             onOpenPhoto={(p, list) => handleOpenPhoto(p, list, false)}
+            onOpenBook={handleOpenBook}
           />
         )}
 
         {activeTab === 'origenes' && (
-          <OriginsView onJumpToPhotos={handleJumpToPhotos} />
+          <OriginsView
+            onJumpToPhotos={handleJumpToPhotos}
+            onOpenBook={handleOpenBook}
+          />
         )}
 
         {activeTab === 'homenaje' && (
