@@ -77,9 +77,9 @@ button {
 }
 
 .header-inner {
-  max-width: 1280px;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: 0.85rem 1.5rem;
+  padding: 0.85rem 1.75rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -163,9 +163,9 @@ button {
 
 /* Layout containers */
 .page-container {
-  max-width: 1280px;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: 2rem 1.5rem 4rem;
+  padding: 1.75rem 1.75rem 4rem;
 }
 
 .section-eyebrow {
@@ -1560,7 +1560,8 @@ button {
 }
 
 .book-chapter-body {
-  max-width: 72ch;
+  width: 100%;
+  max-width: none;
 }
 
 .book-subheading {
@@ -1574,6 +1575,7 @@ button {
   margin: 0 0 1.05rem;
   color: var(--ink-primary);
   line-height: 1.78;
+  text-align: justify;
   overflow-wrap: break-word;
 }
 
