@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { ArrowUp, BookMarked, BookOpen, Images, MapPin } from 'lucide-react';
+import { ArrowUp, BookMarked, BookOpen, Film, Images, MapPin } from 'lucide-react';
 import photosData from './data/photos.json';
 import type { PhotoItem, UserNoteMap, UserPhotoNote } from './types';
 import { HomeView } from './components/HomeView';
@@ -17,6 +17,9 @@ const BookReaderView = lazy(() =>
 const GalleryView = lazy(() =>
   import('./components/GalleryView').then((m) => ({ default: m.GalleryView }))
 );
+const MapTreesView = lazy(() =>
+  import('./components/MapTreesView').then((m) => ({ default: m.MapTreesView }))
+);
 const TributeView = lazy(() =>
   import('./components/TributeView').then((m) => ({ default: m.TributeView }))
 );
@@ -24,7 +27,7 @@ const LightboxModal = lazy(() =>
   import('./components/LightboxModal').then((m) => ({ default: m.LightboxModal }))
 );
 
-type TabId = 'inicio' | 'libro' | 'album' | 'homenaje';
+type TabId = 'inicio' | 'libro' | 'album' | 'mapa' | 'homenaje';
 
 const VALID_BOOKS: BookId[] = [
   'familia-dimanuel',
@@ -56,6 +59,9 @@ function parseHash(): {
   if (first === 'album') {
     const decade = parts[1] ? decodeURIComponent(parts[1]) : 'Todas';
     return { tab: 'album', bookId: 'familia-dimanuel', chapterIndex: 0, decade };
+  }
+  if (first === 'mapa') {
+    return { tab: 'mapa', bookId: 'familia-dimanuel', chapterIndex: 0, decade: 'Todas' };
   }
   if (first === 'homenaje') {
     return { tab: 'homenaje', bookId: 'familia-dimanuel', chapterIndex: 0, decade: 'Todas' };
@@ -150,6 +156,7 @@ export function App() {
     if (tab === 'inicio') updateHash('#inicio');
     else if (tab === 'libro') updateHash(`#libro/${activeBookId}/${chapterIndex + 1}`);
     else if (tab === 'album') updateHash(selectedDecade === 'Todas' ? '#album' : `#album/${selectedDecade}`);
+    else if (tab === 'mapa') updateHash('#mapa');
     else if (tab === 'homenaje') updateHash('#homenaje');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -269,10 +276,16 @@ export function App() {
               <Images size={16} /> Álbum ({ALL_PHOTOS.length})
             </button>
             <button
+              className={`nav-tab ${activeTab === 'mapa' ? 'active' : ''}`}
+              onClick={() => navigate('mapa')}
+            >
+              <MapPin size={16} /> Mapa y Árboles
+            </button>
+            <button
               className={`nav-tab ${activeTab === 'homenaje' ? 'active' : ''}`}
               onClick={() => navigate('homenaje')}
             >
-              <MapPin size={16} /> Mapa y Homenaje
+              <Film size={16} /> Homenaje
             </button>
           </nav>
         </div>
@@ -329,6 +342,8 @@ export function App() {
               onExportNotes={handleExportNotes}
             />
           )}
+
+          {activeTab === 'mapa' && <MapTreesView onOpenBook={handleOpenBook} />}
 
           {activeTab === 'homenaje' && (
             <TributeView

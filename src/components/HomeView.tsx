@@ -10,7 +10,7 @@ interface HomeViewProps {
   notes: UserNoteMap;
   onSelectDecade: (decade: string) => void;
   onOpenPhoto: (photo: PhotoItem, list: PhotoItem[]) => void;
-  onNavigate: (tab: 'inicio' | 'libro' | 'album' | 'homenaje') => void;
+  onNavigate: (tab: 'inicio' | 'libro' | 'album' | 'mapa' | 'homenaje') => void;
   onOpenBook: (bookId: BookId) => void;
 }
 
@@ -85,9 +85,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </button>
             <button
               className="btn-secondary"
-              onClick={() => onNavigate('homenaje')}
+              onClick={() => onNavigate('mapa')}
             >
-              <MapPin size={18} /> Mapa y Homenaje
+              <MapPin size={18} /> Mapa y Árboles
             </button>
           </div>
 
@@ -215,19 +215,40 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
-      {/* Quick Banner to Map & Tribute */}
-      <section style={{ marginTop: '2.75rem' }}>
+      {/* Two Clean Highlight Cards: Map & Tribute */}
+      <section className="home-highlights">
         <div className="highlight-card">
           <div>
             <span className="section-eyebrow">
-              <Film size={15} /> Mapa de Europa y Audiovisuales
+              <MapPin size={15} /> Geografía y Genealogía
             </span>
-            <h3>Rutas de la Familia, Vídeo Homenaje y Bodas de Oro</h3>
+            <h3>Mapa de Europa y Árboles en Línea</h3>
             <p>
-              Recorre el mapa geográfico real desde Suiza y Alsacia hasta Sierra
-              Morena y el Mediterráneo, mira el vídeo homenaje a la abuela, las
-              Bodas de Oro de Juan y María y las presentaciones históricas en
-              directo.
+              Recorre el mapa real de Europa con las rutas desde Suiza, Alsacia
+              y La Mancha hasta Jaén y el Mediterráneo, y accede directamente a
+              FamilySearch y Geneanet.
+            </p>
+          </div>
+          <div>
+            <button
+              className="btn-secondary"
+              onClick={() => onNavigate('mapa')}
+            >
+              <MapPin size={16} /> Ver Mapa y Árboles
+            </button>
+          </div>
+        </div>
+
+        <div className="highlight-card">
+          <div>
+            <span className="section-eyebrow">
+              <Film size={15} /> Memoria en movimiento
+            </span>
+            <h3>Homenaje a los Abuelos y Bodas de Oro</h3>
+            <p>
+              Vuelve a ver el vídeo homenaje a la abuela, la celebración de las
+              Bodas de Oro de Juan y María, las presentaciones musicales y los
+              retratos de las abuelas.
             </p>
           </div>
           <div>
@@ -235,7 +256,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className="btn-primary"
               onClick={() => onNavigate('homenaje')}
             >
-              <MapPin size={16} /> Abrir Mapa y Homenaje
+              <Film size={16} /> Abrir Homenaje
             </button>
           </div>
         </div>
