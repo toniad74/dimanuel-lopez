@@ -2061,3 +2061,98 @@ button {
   color: var(--ink-secondary);
   line-height: 1.4;
 }
+
+
+/* Ornamental Flora & Fauna Block Dividers + Linked Image Badges */
+.book-layout.single-toc {
+  grid-template-columns: 1fr;
+}
+
+.book-nature-divider {
+  margin: 1.85rem 0;
+  padding: 0.75rem 1.1rem;
+  background: linear-gradient(90deg, rgba(243, 236, 224, 0.45), rgba(239, 227, 207, 0.75), rgba(243, 236, 224, 0.45));
+  border-top: 1px dashed var(--border-strong);
+  border-bottom: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.nature-divider-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.nature-thumb-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  background: #fffdf9;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(42, 32, 24, 0.08);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.nature-thumb-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-gold);
+}
+
+.nature-thumb-btn img {
+  width: 62px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 3px;
+  display: block;
+}
+
+.nature-thumb-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--accent-gold);
+}
+
+.nature-divider-caption {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+  font-style: italic;
+}
+
+.nature-divider-caption svg {
+  color: var(--accent-gold);
+  flex-shrink: 0;
+}
+
+.book-link-badge {
+  position: absolute;
+  left: 0.55rem;
+  bottom: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: rgba(156, 111, 56, 0.92);
+  color: #fffdf9;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.24rem 0.6rem;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.book-zoom-hint {
+  border: none;
+  cursor: pointer;
+}

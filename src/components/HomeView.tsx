@@ -170,7 +170,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   {src.description}
                 </p>
                 <div className="book-volume-meta">
-                  {src.chapterCount} capítulos ·{' '}
+                  {src.chapterCount} {src.chapterCount === 1 ? 'apartado' : 'apartados'} ·{' '}
                   {(src.wordCount || 0).toLocaleString('es-ES')} palabras
                   {imgCount > 0 ? ` · ${imgCount} imágenes` : ''}
                 </div>

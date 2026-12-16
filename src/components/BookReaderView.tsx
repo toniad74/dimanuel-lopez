@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
+  Feather,
   Link2,
   List,
   Search,
@@ -31,6 +32,10 @@ interface BookBlock {
   alt?: string;
   width?: number;
   height?: number;
+  linkHref?: string;
+  linkKind?: string;
+  role?: 'nature-divider';
+  natureRole?: 'bird' | 'flora';
   embedUrl?: string;
   externalUrl?: string;
   title?: string;
@@ -110,7 +115,8 @@ function matchInternalBook(url: string): BookId | null {
 
 type RenderGroup =
   | { kind: 'block'; block: BookBlock }
-  | { kind: 'images'; images: BookBlock[] };
+  | { kind: 'images'; images: BookBlock[] }
+  | { kind: 'nature-divider'; items: BookBlock[] };
 
 function isSmallCrest(img: BookBlock) {
   return Boolean(img.width && img.height && img.width < 170 && img.height < 170);
@@ -120,6 +126,15 @@ function groupBlocksForDisplay(blocks: BookBlock[]): RenderGroup[] {
   const groups: RenderGroup[] = [];
   for (const b of blocks) {
     if (b.type === 'image' && b.src) {
+      if (b.role === 'nature-divider') {
+        const last = groups[groups.length - 1];
+        if (last && last.kind === 'nature-divider') {
+          last.items.push(b);
+        } else {
+          groups.push({ kind: 'nature-divider', items: [b] });
+        }
+        continue;
+      }
       const last = groups[groups.length - 1];
       if (last && last.kind === 'images' && isSmallCrest(last.images[0]) === isSmallCrest(b)) {
         last.images.push(b);
@@ -131,6 +146,23 @@ function groupBlocksForDisplay(blocks: BookBlock[]): RenderGroup[] {
     }
   }
   return groups;
+}
+
+function getLinkBadgeLabel(kind?: string): string {
+  switch (kind) {
+    case 'youtube':
+      return '🎬 Ver vídeo';
+    case 'drive-file':
+      return '📄 Abrir documento';
+    case 'drive-folder':
+      return '📁 Ver carpeta';
+    case 'slides':
+      return '🎞️ Abrir presentación';
+    case 'maps':
+      return '📍 Ver en mapa';
+    default:
+      return '🌐 Abrir enlace';
+  }
 }
 
 const bookCache = new Map<string, BookDocument>();
@@ -209,7 +241,6 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
     };
   }, [activeBookId]);
 
-  // Load all 4 books on demand when user activates 4-volume global search
   useEffect(() => {
     if (searchScope !== 'all' || allBooks.length === 4) return;
     const ids: BookId[] = ['familia-dimanuel', 'juan-dimanuel', 'maria-lopez', 'las-abuelas'];
@@ -307,47 +338,81 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
     window.setTimeout(() => setCopiedChapter(null), 2200);
   };
 
+  const openLinkedResource = (
+    href: string,
+    kind: string | undefined,
+    label: string,
+    e?: React.MouseEvent
+  ): boolean => {
+    if (kind === 'book') {
+      const targetBook = matchInternalBook(href);
+      if (targetBook) {
+        e?.preventDefault();
+        onSelectBook(targetBook, 0);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
+      }
+      return false;
+    }
+
+    if (kind === 'youtube') {
+      const embedUrl = toYouTubeEmbed(href);
+      if (embedUrl) {
+        e?.preventDefault();
+        setMediaModal({ title: label, embedUrl, externalUrl: href, kind: 'youtube' });
+        return true;
+      }
+      return false;
+    }
+
+    if (kind === 'drive-file') {
+      const embedUrl = toDrivePreview(href);
+      if (embedUrl) {
+        e?.preventDefault();
+        setMediaModal({ title: label, embedUrl, externalUrl: href, kind: 'drive-file' });
+        return true;
+      }
+      return false;
+    }
+
+    if (kind === 'slides') {
+      const embedUrl = toSlidesEmbed(href);
+      if (embedUrl) {
+        e?.preventDefault();
+        setMediaModal({ title: label, embedUrl, externalUrl: href, kind: 'slides' });
+        return true;
+      }
+      return false;
+    }
+
+    return false;
+  };
+
   const handleRichTextClick = (e: React.MouseEvent<HTMLElement>) => {
     const anchor = (e.target as HTMLElement).closest('a') as HTMLAnchorElement | null;
     if (!anchor) return;
     const href = anchor.getAttribute('href') || '';
     const kind = anchor.getAttribute('data-kind') || '';
     const label = anchor.textContent?.trim() || 'Recurso multimedia';
+    openLinkedResource(href, kind, label, e);
+  };
 
-    if (kind === 'book') {
-      const targetBook = matchInternalBook(href);
-      if (targetBook) {
-        e.preventDefault();
-        onSelectBook(targetBook, 0);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleImageAction = (img: BookBlock, fallbackTitle: string) => {
+    if (img.linkHref) {
+      const label =
+        img.natureRole === 'bird'
+          ? 'Ave del entorno — Ficha y canto'
+          : img.natureRole === 'flora'
+            ? 'Flora del entorno — Ficha botánica'
+            : fallbackTitle;
+      const handled = openLinkedResource(img.linkHref, img.linkKind, label);
+      if (!handled) {
+        window.open(img.linkHref, '_blank', 'noopener,noreferrer');
       }
       return;
     }
-
-    if (kind === 'youtube') {
-      const embedUrl = toYouTubeEmbed(href);
-      if (embedUrl) {
-        e.preventDefault();
-        setMediaModal({ title: label, embedUrl, externalUrl: href, kind: 'youtube' });
-      }
-      return;
-    }
-
-    if (kind === 'drive-file') {
-      const embedUrl = toDrivePreview(href);
-      if (embedUrl) {
-        e.preventDefault();
-        setMediaModal({ title: label, embedUrl, externalUrl: href, kind: 'drive-file' });
-      }
-      return;
-    }
-
-    if (kind === 'slides') {
-      const embedUrl = toSlidesEmbed(href);
-      if (embedUrl) {
-        e.preventDefault();
-        setMediaModal({ title: label, embedUrl, externalUrl: href, kind: 'slides' });
-      }
+    if (img.src) {
+      setZoomedImage({ src: img.src, alt: img.alt });
     }
   };
 
@@ -361,9 +426,8 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
       <h2 className="section-heading">La Obra Completa — Familia Dimanuel · López</h2>
       <p className="section-lead">
         Todos los textos íntegros, fotografías, documentos, vídeos, audios y
-        enlaces recopilados por <strong>José Dimanuel López</strong>. Pulsa
-        sobre cualquier palabra subrayada (🎬 vídeo, 📄 foto/documento/audio, 📍
-        mapa, 📖 otro tomo) para abrirlo directamente aquí.
+        enlaces recopilados por <strong>José Dimanuel López</strong>,
+        organizados en bloques amplios para una lectura continua y ordenada.
       </p>
 
       {/* 4 Volumes Selector */}
@@ -383,7 +447,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
               <div className="book-volume-tomo">{src.tomo}</div>
               <div className="book-volume-title">{src.shortTitle}</div>
               <div className="book-volume-meta">
-                {src.chapterCount} cap. ·{' '}
+                {src.chapterCount} {src.chapterCount === 1 ? 'apartado' : 'apartados'} ·{' '}
                 {(src.wordCount || 0).toLocaleString('es-ES')} palabras
                 {imgCount > 0 ? ` · ${imgCount} fotos` : ''}
               </div>
@@ -428,25 +492,29 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
               {searchScope === 'all' ? 'Buscando en 4 tomos' : 'Buscar en 4 tomos'}
             </button>
 
-            <button
-              className="pill-btn mobile-toc-btn"
-              onClick={() => setShowMobileToc((s) => !s)}
-            >
-              <List size={15} /> Índice ({book.chapterCount})
-            </button>
+            {book.chapters.length > 1 && (
+              <>
+                <button
+                  className="pill-btn mobile-toc-btn"
+                  onClick={() => setShowMobileToc((s) => !s)}
+                >
+                  <List size={15} /> Índice ({book.chapterCount})
+                </button>
 
-            <button
-              className={`pill-btn ${readMode === 'chapter' ? 'active' : ''}`}
-              onClick={() => setReadMode('chapter')}
-            >
-              Por capítulos
-            </button>
-            <button
-              className={`pill-btn ${readMode === 'full' ? 'active' : ''}`}
-              onClick={() => setReadMode('full')}
-            >
-              Tomo completo
-            </button>
+                <button
+                  className={`pill-btn ${readMode === 'chapter' ? 'active' : ''}`}
+                  onClick={() => setReadMode('chapter')}
+                >
+                  Por apartados
+                </button>
+                <button
+                  className={`pill-btn ${readMode === 'full' ? 'active' : ''}`}
+                  onClick={() => setReadMode('full')}
+                >
+                  Tomo completo
+                </button>
+              </>
+            )}
 
             <div className="font-size-group" aria-label="Tamaño de letra">
               <Type size={14} style={{ color: 'var(--ink-muted)', marginRight: '0.25rem' }} />
@@ -495,7 +563,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
       {searchScope === 'all' && searchQuery.trim().length >= 2 && (
         <div className="card-editorial" style={{ marginBottom: '1.5rem' }}>
           <div style={{ marginBottom: '0.75rem', fontWeight: 600 }}>
-            Resultados en los 4 tomos para «{searchQuery}» ({globalResults.length} capítulos):
+            Resultados en los 4 tomos para «{searchQuery}» ({globalResults.length} apartados):
           </div>
           {globalResults.length === 0 ? (
             <p style={{ margin: 0, color: 'var(--ink-muted)' }}>
@@ -517,7 +585,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                 >
                   <div className="global-search-meta">
                     <span>
-                      {r.tomo} · {r.shortTitle} · Cap. {r.chapterIdx + 1}
+                      {r.tomo} · {r.shortTitle} · Apartado {r.chapterIdx + 1}
                     </span>
                     <span className="toc-match-badge">{r.matches}</span>
                   </div>
@@ -543,34 +611,36 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
       )}
 
       {book && !loading && (
-        <div className="book-layout">
-          {/* Table of Contents Sidebar */}
-          <aside className={`book-toc ${showMobileToc ? 'open' : ''}`}>
-            <div className="book-toc-header">
-              <strong>
-                {book.tomo} · Índice ({matchingChapters.length})
-              </strong>
-            </div>
-            <nav className="book-toc-list" aria-label="Índice de capítulos">
-              {matchingChapters.map(({ ch, idx, matches }) => {
-                const isCurrent =
-                  readMode === 'chapter' && !searchQuery && idx === safeChapterIndex;
-                return (
-                  <button
-                    key={ch.id}
-                    className={`book-toc-item ${isCurrent ? 'active' : ''}`}
-                    onClick={() => goChapter(idx)}
-                  >
-                    <span className="toc-num">{idx + 1}.</span>
-                    <span className="toc-text">{ch.title}</span>
-                    {searchQuery && matches > 0 && (
-                      <span className="toc-match-badge">{matches}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          </aside>
+        <div className={`book-layout ${book.chapters.length <= 1 ? 'single-toc' : ''}`}>
+          {/* Table of Contents Sidebar (only shown when book has multiple broad sections) */}
+          {book.chapters.length > 1 && (
+            <aside className={`book-toc ${showMobileToc ? 'open' : ''}`}>
+              <div className="book-toc-header">
+                <strong>
+                  {book.tomo} · Índice ({matchingChapters.length})
+                </strong>
+              </div>
+              <nav className="book-toc-list" aria-label="Índice de apartados">
+                {matchingChapters.map(({ ch, idx, matches }) => {
+                  const isCurrent =
+                    readMode === 'chapter' && !searchQuery && idx === safeChapterIndex;
+                  return (
+                    <button
+                      key={ch.id}
+                      className={`book-toc-item ${isCurrent ? 'active' : ''}`}
+                      onClick={() => goChapter(idx)}
+                    >
+                      <span className="toc-num">{idx + 1}.</span>
+                      <span className="toc-text">{ch.title}</span>
+                      {searchQuery && matches > 0 && (
+                        <span className="toc-match-badge">{matches}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </aside>
+          )}
 
           {/* Main Book Reading Surface */}
           <article
@@ -579,7 +649,8 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
           >
             <header className="book-paper-header">
               <div className="book-paper-eyebrow">
-                {book.tomo} · {book.chapterCount} capítulos ·{' '}
+                {book.tomo} · {book.chapterCount}{' '}
+                {book.chapterCount === 1 ? 'apartado' : 'apartados'} ·{' '}
                 {book.wordCount.toLocaleString('es-ES')} palabras
                 {book.imageCount ? ` · ${book.imageCount} imágenes` : ''}
               </div>
@@ -589,7 +660,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
 
             {searchScope === 'current' && searchQuery.trim() && (
               <div className="book-search-banner">
-                Mostrando <strong>{matchingChapters.length}</strong> capítulos que
+                Mostrando <strong>{matchingChapters.length}</strong> apartados que
                 contienen «{searchQuery}»
               </div>
             )}
@@ -614,7 +685,9 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                       }}
                     >
                       <div className="book-chapter-num">
-                        Capítulo {realIdx + 1} de {book.chapters.length}
+                        {book.chapters.length > 1
+                          ? `Apartado ${realIdx + 1} de ${book.chapters.length}`
+                          : book.tomo}
                       </div>
                       <button
                         className="pill-btn"
@@ -633,7 +706,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                           </>
                         ) : (
                           <>
-                            <Link2 size={13} /> Compartir capítulo
+                            <Link2 size={13} /> Compartir apartado
                           </>
                         )}
                       </button>
@@ -642,6 +715,62 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
 
                     <div className="book-chapter-body">
                       {groups.map((grp, gIdx) => {
+                        if (grp.kind === 'nature-divider') {
+                          return (
+                            <aside
+                              key={gIdx}
+                              className="book-nature-divider"
+                              aria-label="Separador natural: aves y flora del entorno"
+                            >
+                              <div className="nature-divider-thumbs">
+                                {grp.items.map((item, idx) => (
+                                  <button
+                                    key={idx}
+                                    type="button"
+                                    className="nature-thumb-btn"
+                                    onClick={() =>
+                                      handleImageAction(
+                                        item,
+                                        item.natureRole === 'bird'
+                                          ? 'Ave del entorno'
+                                          : 'Flora del entorno'
+                                      )
+                                    }
+                                    title={
+                                      item.linkHref
+                                        ? item.natureRole === 'bird'
+                                          ? 'Ver ficha o canto del ave'
+                                          : 'Ver ficha botánica de la planta'
+                                        : 'Ampliar ilustración'
+                                    }
+                                  >
+                                    <img
+                                      src={item.src}
+                                      alt={
+                                        item.natureRole === 'bird'
+                                          ? 'Ave del entorno'
+                                          : 'Flora del entorno'
+                                      }
+                                      loading="lazy"
+                                    />
+                                    <span className="nature-thumb-tag">
+                                      {item.natureRole === 'bird' ? '🦜 Ave' : '🌸 Flora'}
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                              <div className="nature-divider-caption">
+                                <Feather size={14} />{' '}
+                                <span>
+                                  <strong>Aves y flora del entorno</strong> — separador
+                                  entre bloques · pulsa sobre las miniaturas para ver su
+                                  ficha o canto
+                                </span>
+                              </div>
+                            </aside>
+                          );
+                        }
+
                         if (grp.kind === 'images') {
                           const smallGroup = isSmallCrest(grp.images[0]);
                           const isMulti = grp.images.length > 1;
@@ -660,14 +789,12 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                                 <figure
                                   key={iIdx}
                                   className={smallGroup ? 'book-figure-small' : 'book-figure'}
-                                  onClick={() =>
-                                    setZoomedImage({ src: img.src!, alt: img.alt })
-                                  }
+                                  onClick={() => handleImageAction(img, ch.title)}
                                   role="button"
                                   tabIndex={0}
                                   onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
-                                      setZoomedImage({ src: img.src!, alt: img.alt });
+                                      handleImageAction(img, ch.title);
                                     }
                                   }}
                                 >
@@ -679,10 +806,23 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                                       width={img.width}
                                       height={img.height}
                                     />
-                                    {!smallGroup && (
-                                      <span className="book-zoom-hint">
-                                        <ZoomIn size={14} /> Ampliar
+                                    {img.linkHref && (
+                                      <span className="book-link-badge">
+                                        {getLinkBadgeLabel(img.linkKind)}
                                       </span>
+                                    )}
+                                    {!smallGroup && (
+                                      <button
+                                        type="button"
+                                        className="book-zoom-hint"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setZoomedImage({ src: img.src!, alt: img.alt });
+                                        }}
+                                        aria-label="Ampliar imagen"
+                                      >
+                                        <ZoomIn size={14} /> Ampliar
+                                      </button>
                                     )}
                                   </div>
                                   {img.alt && (
@@ -769,7 +909,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                   disabled={safeChapterIndex === 0}
                   onClick={() => goChapter(Math.max(0, safeChapterIndex - 1))}
                 >
-                  <ChevronLeft size={16} /> Capítulo anterior
+                  <ChevronLeft size={16} /> Apartado anterior
                 </button>
                 <span style={{ color: 'var(--ink-muted)', fontSize: '0.92rem' }}>
                   {safeChapterIndex + 1} / {book.chapters.length}
@@ -781,7 +921,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                     goChapter(Math.min(book.chapters.length - 1, safeChapterIndex + 1))
                   }
                 >
-                  Capítulo siguiente <ChevronRight size={16} />
+                  Apartado siguiente <ChevronRight size={16} />
                 </button>
               </footer>
             )}
@@ -839,7 +979,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
         </div>
       )}
 
-      {/* In-App Media Modal for Inline Word Links */}
+      {/* In-App Media Modal for Inline Word & Image Links */}
       {mediaModal && (
         <div
           className="book-img-lightbox"
