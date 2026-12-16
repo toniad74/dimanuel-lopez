@@ -29,7 +29,7 @@ export const MapTreesView: React.FC<MapTreesViewProps> = ({ onOpenBook }) => {
       <h2 className="section-heading">Mapa de Raíces y Árboles Genealógicos</h2>
       <p className="section-lead">
         Recorre las rutas reales de la familia desde Suiza, Alsacia y La Mancha
-        hasta Sierra Morena y el Mediterráneo, y consulta los árboles completos
+        hasta Sierra Morena y el Mediterráneo, y consulta los árboles genealógicos
         en FamilySearch y Geneanet (<strong>{liveSources.stats.surnames} apellidos</strong>{' '}
         · <strong>{liveSources.stats.people} antepasados</strong> ·{' '}
         <strong>{liveSources.stats.generations} generaciones</strong>).
@@ -60,7 +60,7 @@ export const MapTreesView: React.FC<MapTreesViewProps> = ({ onOpenBook }) => {
               className="btn-primary"
               onClick={() => onOpenBook('familia-dimanuel')}
             >
-              <BookMarked size={16} /> Leer historia completa (Tomo I)
+              <BookMarked size={16} /> Leer genealogía (Tomo I)
             </button>
           </div>
 

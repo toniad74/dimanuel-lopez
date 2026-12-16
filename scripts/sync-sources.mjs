@@ -17,11 +17,11 @@ const SOURCES = [
   {
     id: 'familia-dimanuel',
     tomo: 'Tomo I',
-    title: 'Familia Dimanuel · López — Investigación Genealógica Completa',
+    title: 'Familia Dimanuel López — Investigación Genealógica',
     shortTitle: 'Genealogía e Historia',
     url: 'https://sites.google.com/view/familia-dimanuel',
     description:
-      'La investigación íntegra: 15 generaciones, colonización de Sierra Morena (1767), minería de La Carolina, estudio completo de apellidos, fotografías históricas y enlaces a las actas.',
+      '15 generaciones, colonización de Sierra Morena (1767), minería de La Carolina, estudio de apellidos, fotografías históricas y enlaces a las actas.',
   },
   {
     id: 'juan-dimanuel',
@@ -30,7 +30,7 @@ const SOURCES = [
     shortTitle: 'Juan Dimanuel',
     url: 'https://sites.google.com/view/juan-dimanuel',
     description:
-      'Relato biográfico completo de la vida del abuelo Juan (1924–2009), desde su infancia en Las Navas de Tolosa hasta las minas de Los Guindos y la vida familiar.',
+      'Relato biográfico de la vida del abuelo Juan (1924–2009), desde su infancia en Las Navas de Tolosa hasta las minas de Los Guindos y la vida familiar.',
   },
   {
     id: 'maria-lopez',
@@ -39,7 +39,7 @@ const SOURCES = [
     shortTitle: 'María López',
     url: 'https://sites.google.com/view/maria-lopez-alvarez',
     description:
-      'Relato biográfico completo de la abuela María (1925–2002), su entrega a sus doce hijos, su cocina, sus recuerdos y su vida en La Carolina.',
+      'Relato biográfico de la abuela María (1925–2002), su entrega a sus doce hijos, su cocina, sus recuerdos y su vida en La Carolina.',
   },
   {
     id: 'las-abuelas',
@@ -48,7 +48,7 @@ const SOURCES = [
     shortTitle: 'Las Abuelas',
     url: 'https://sites.google.com/view/las-abuelas/inicio',
     description:
-      'Relato íntegro dedicado a las bisabuelas Elvira Yegles Durillo (1897–1970) y María Dolores Álvarez Gómez (1900–1986).',
+      'Relato dedicado a las bisabuelas Elvira Yegles Durillo (1897–1970) y María Dolores Álvarez Gómez (1900–1986).',
   },
 ];
 
@@ -138,6 +138,8 @@ const FLORA_YOUTUBE_IDS = new Set([
 const VERIFIED_UNLINKED_NATURE = new Map([
   ['./media/book-images/familia-dimanuel/img-098.jpg', 'flora'],
   ['./media/book-images/familia-dimanuel/img-121.jpg', 'bird'],
+  ['./media/book-images/familia-dimanuel/img-133.jpg', 'bird'],
+  ['./media/book-images/familia-dimanuel/img-134.jpg', 'flora'],
 ]);
 
 function decodeEntities(str) {
@@ -624,6 +626,106 @@ function makeBookCrossRef(targetBookId, label) {
   };
 }
 
+function tagGenerationEpigraphs(blocks) {
+  const genRe = /^(LOS |LAS |LoS )?(ABUELOS|BISABUELOS|TATARABUELOS|TRASTATARABUELOS|PENTABUELOS|HEXABUELOS|HEPTABUELOS|OCTABUELOS|ENEABUELOS|DECABUELOS)\b|^\d+ª?\s+Generaci[oó]n\b|^Generaci[oó]n\s+\d+\b/i;
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i];
+    const t = (b.text || '').trim();
+    if ((b.type === 'paragraph' || b.type === 'heading') && genRe.test(t) && t.length <= 120) {
+      b.isGenerationHeading = true;
+      // Tag immediate uppercase ancestor name lines directly beneath (e.g. "MATEO DIMANUEL TARAZAGA")
+      for (let j = i + 1; j <= i + 4 && j < blocks.length; j++) {
+        const nb = blocks[j];
+        if (nb.type !== 'paragraph') break;
+        const nt = (nb.text || '').trim();
+        if (!nt || nt.length > 100 || genRe.test(nt)) break;
+        const looksLikeUpperAncestor =
+          nt === nt.toUpperCase() && /[A-ZÁÉÍÓÚÑ]{3}/.test(nt) && !/^Clica|Nota|Fuente/i.test(nt);
+        const looksLikeSecondMarriage = /^\(\s*2[ªa]s?\s+nupcias/i.test(nt);
+        if (looksLikeUpperAncestor || looksLikeSecondMarriage) {
+          nb.isAncestorPair = true;
+        } else {
+          break;
+        }
+      }
+    }
+  }
+}
+
+const TOWN_PAIRS_META = [
+  {
+    title: 'La Carolina, Jaén',
+    mapSrc: '/img-192.jpg',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=La+Carolina,+Ja%C3%A9n',
+  },
+  {
+    title: 'Carboneros, Jaén',
+    mapSrc: '/img-194.jpg',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Carboneros,+Ja%C3%A9n',
+  },
+  {
+    title: 'Aldea Isabela, Jaén',
+    mapSrc: '/img-196.jpg',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=La+Isabela,+La+Carolina,+Ja%C3%A9n',
+    photoSrc: '/img-197.jpg',
+    photoUrl: 'https://www.google.com/maps/search/?api=1&query=Aldea+La+Isabela,+Ja%C3%A9n',
+    photoKind: 'maps',
+  },
+  {
+    title: 'Baños de la Encina, Jaén',
+    mapSrc: '/img-198.jpg',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Ba%C3%B1os+de+la+Encina,+Ja%C3%A9n',
+  },
+  {
+    title: 'Aldea La Fernandina, Jaén',
+    mapSrc: '/img-200.jpg',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=La+Fernandina,+La+Carolina,+Ja%C3%A9n',
+  },
+  {
+    title: 'Guarromán, Jaén',
+    mapSrc: '/img-202.jpg',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Guarrom%C3%A1n,+Ja%C3%A9n',
+  },
+  {
+    title: 'Villanueva de la Fuente, Ciudad Real',
+    mapSrc: '/img-204.jpg',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Villanueva+de+la+Fuente,+Ciudad+Real',
+  },
+  {
+    title: 'El Acebuchar (Carboneros), Jaén',
+    mapSrc: '/img-206.jpg',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=El+Acebuchar,+Carboneros,+Ja%C3%A9n',
+    photoSrc: '/img-207.jpg',
+    photoUrl: 'https://www.google.com/maps/search/?api=1&query=El+Acebuchar,+Ja%C3%A9n',
+    photoKind: 'maps',
+  },
+  {
+    title: 'Ruta La Carolina – Baños de la Encina, Jaén',
+    mapSrc: '/img-208.jpg',
+    mapUrl: 'https://www.google.com/maps/dir/La+Carolina,+Ja%C3%A9n/Ba%C3%B1os+de+la+Encina,+Ja%C3%A9n',
+  },
+  {
+    title: 'Aldea del Rey, Ciudad Real',
+    mapSrc: '/img-210.jpg',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Aldea+del+Rey,+Ciudad+Real',
+  },
+  {
+    title: 'Viso del Marqués, Ciudad Real',
+    mapSrc: '/img-212.jpg',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Viso+del+Marqu%C3%A9s,+Ciudad+Real',
+  },
+  {
+    title: 'Jorairátar, Granada',
+    mapSrc: '/img-214.jpg',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Jorair%C3%A1tar,+Granada',
+  },
+  {
+    title: 'Alcaraz, Albacete',
+    mapSrc: '/img-216.jpg',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Alcaraz,+Albacete',
+  },
+];
+
 function applyCuratedCorrections(sourceId, chapters) {
   if (sourceId === 'familia-dimanuel') {
     let censosYeglerImg = null;
@@ -644,6 +746,21 @@ function applyCuratedCorrections(sourceId, chapters) {
     chapters = chapters.filter((ch) => !/^Fotos de Familia$/i.test(ch.title));
 
     for (const ch of chapters) {
+      // Deduplicate consecutive identical heading/paragraph lines (e.g. "PLANO DE LAS CONCESIONES MINERAS")
+      const deduped = [];
+      for (const b of ch.blocks) {
+        if (
+          deduped.length >= 2 &&
+          (b.type === 'heading' || b.type === 'paragraph') &&
+          b.text &&
+          deduped.slice(-2).some((prev) => prev.text && prev.text.trim() === b.text.trim())
+        ) {
+          continue;
+        }
+        deduped.push(b);
+      }
+      ch.blocks = deduped;
+
       // Rewrite two first-person researcher remarks to anonymous third person
       for (const b of ch.blocks) {
         if (b.type === 'paragraph' && b.text) {
@@ -675,8 +792,32 @@ function applyCuratedCorrections(sourceId, chapters) {
         );
       }
 
-      // Línea Paterna: remove duplicate semblanzas of Juan Dimanuel and Elvira Yegles + insert Censos 1804 img-253
+      // Línea Paterna: move grandfather portrait img-031 below ASCENDIENTES PATERNOS, remove duplicate semblanzas + insert Censos 1804 img-253
       if (/Antecedentes y Ascendientes de la L[ií]nea Paterna/i.test(ch.title)) {
+        const idx31 = ch.blocks.findIndex(
+          (b) => b.type === 'image' && b.src?.includes('/img-031.jpg')
+        );
+        let grandfatherPortrait = null;
+        if (idx31 >= 0) {
+          grandfatherPortrait = ch.blocks.splice(idx31, 1)[0];
+          grandfatherPortrait.standalone = true;
+          grandfatherPortrait.fullPortrait = true;
+          grandfatherPortrait.alt = 'Retrato de Juan Dimanuel Yegles';
+        }
+        if (grandfatherPortrait) {
+          const lineIdx = ch.blocks.findIndex(
+            (b) => /^-L[ÍI]NEA DE JUAN DIMANUEL YEGLES-$/i.test((b.text || '').trim())
+          );
+          if (lineIdx >= 0) {
+            ch.blocks.splice(lineIdx + 1, 0, grandfatherPortrait);
+          } else {
+            const ascIdx = ch.blocks.findIndex(
+              (b) => /ASCENDIENTES PATERNOS\. FAMILIARES/i.test(b.text || '')
+            );
+            if (ascIdx >= 0) ch.blocks.splice(ascIdx + 1, 0, grandfatherPortrait);
+          }
+        }
+
         const jStart = ch.blocks.findIndex(
           (b) => b.type === 'paragraph' && /Semblanza de Juan Dimanuel/i.test(b.text || '')
         );
@@ -689,7 +830,7 @@ function applyCuratedCorrections(sourceId, chapters) {
             jEnd - jStart + 1,
             makeBookCrossRef(
               'juan-dimanuel',
-              '👉 Leer la semblanza completa de Juan Dimanuel Yegles en el Tomo II («De profesión MINERO»).'
+              '👉 Leer la semblanza de Juan Dimanuel Yegles en el Tomo II («De profesión MINERO»).'
             )
           );
         }
@@ -706,7 +847,7 @@ function applyCuratedCorrections(sourceId, chapters) {
             eEnd - eStart + 1,
             makeBookCrossRef(
               'las-abuelas',
-              '👉 Leer la semblanza completa de Elvira Yegles Durillo en el Tomo IV («Las Abuelas»).'
+              '👉 Leer la semblanza de Elvira Yegles Durillo en el Tomo IV («Las Abuelas»).'
             )
           );
         }
@@ -724,11 +865,18 @@ function applyCuratedCorrections(sourceId, chapters) {
         }
       }
 
-      // Línea Materna: remove population chart img-101 + remove duplicate semblanzas of María López and María Dolores
+      // Línea Materna: remove population chart img-101, isolate img-123 chronology from 3 photos below it, remove duplicate semblanzas
       if (/Antecedentes y Ascendientes de la L[ií]nea Materna/i.test(ch.title)) {
         ch.blocks = ch.blocks.filter(
           (b) => !(b.type === 'image' && b.src?.includes('/img-101.jpg'))
         );
+
+        const img123 = ch.blocks.find(
+          (b) => b.type === 'image' && b.src?.includes('/img-123.jpg')
+        );
+        if (img123) {
+          img123.standalone = true;
+        }
 
         const mStart = ch.blocks.findIndex(
           (b) => b.type === 'paragraph' && /Semblanza de Mar[ií]a L[oó]pez/i.test(b.text || '')
@@ -742,7 +890,7 @@ function applyCuratedCorrections(sourceId, chapters) {
             mEnd - mStart + 1,
             makeBookCrossRef(
               'maria-lopez',
-              '👉 Leer la semblanza completa de María López Álvarez en el Tomo III («De profesión SL · Sus Labores»).'
+              '👉 Leer la semblanza de María López Álvarez en el Tomo III («De profesión SL · Sus Labores»).'
             )
           );
         }
@@ -759,17 +907,104 @@ function applyCuratedCorrections(sourceId, chapters) {
             dEnd - dStart + 1,
             makeBookCrossRef(
               'las-abuelas',
-              '👉 Leer la semblanza completa de María Dolores Álvarez Gómez («Mamaloles») en el Tomo IV («Las Abuelas»).'
+              '👉 Leer la semblanza de María Dolores Álvarez Gómez («Mamaloles») en el Tomo IV («Las Abuelas»).'
             )
           );
         }
       }
 
-      // Árbol Genealógico María López: move inline Bodas de Oro video embed out to Photo Archive / Homenaje
+      // Árbol Genealógico María López: move inline Bodas de Oro video embed out + pair missing bird with orchid img-160
       if (/[ÁA]rbol Geneal[oó]gico y Generaciones de Mar[ií]a L[oó]pez/i.test(ch.title)) {
         ch.blocks = ch.blocks.filter(
           (b) => !(b.type === 'embed' && b.embedUrl?.includes('1mOeC_L8C5B7Z-IAlRZT9NYPQt6lv4unA'))
         );
+
+        const idxOrchid = ch.blocks.findIndex(
+          (b) => b.type === 'image' && b.src?.includes('/img-160.jpg')
+        );
+        if (idxOrchid >= 0) {
+          const prev = ch.blocks[idxOrchid - 1];
+          if (!prev || prev.role !== 'nature-divider') {
+            ch.blocks.splice(idxOrchid, 0, {
+              type: 'image',
+              src: './media/book-images/familia-dimanuel/img-139.jpg',
+              alt: 'Chochín común (Troglodytes troglodytes)',
+              linkHref: 'https://drive.google.com/file/d/1QGNnwhQWZU2H6fCoLymZbO792dpya0d4/view?usp=sharing',
+              linkKind: 'drive-file',
+              role: 'nature-divider',
+              natureRole: 'bird',
+              width: 1280,
+              height: 1807,
+            });
+          }
+        }
+      }
+
+      // Anexos: Lugares, Rutas y Procedencia de los Apellidos:
+      // 1) Remove demographic chart img-254 + lead paragraph
+      // 2) Add town headings and Google Maps links to town map/photo pairs (img-192..217)
+      // 3) Compact sizing for surname crests after PROCEDENCIA DE LOS APELLIDOS
+      if (/Anexos:\s*Lugares, Rutas/i.test(ch.title)) {
+        ch.blocks = ch.blocks.filter(
+          (b) =>
+            !(b.type === 'image' && b.src?.includes('/img-254.jpg')) &&
+            !(b.type === 'paragraph' && /^Como se muestra en la gr[áa]fica/i.test(b.text || ''))
+        );
+
+        // Link German/Swiss origin maps (img-185, img-188) cleanly if unlinked
+        for (const b of ch.blocks) {
+          if (b.type === 'image' && b.src?.includes('/img-185.jpg') && !b.linkHref) {
+            b.linkHref = 'https://www.google.com/maps/search/?api=1&query=Lengnau,+Aargau,+Suiza';
+            b.linkKind = 'maps';
+          }
+          if (b.type === 'image' && b.src?.includes('/img-188.jpg') && !b.linkHref) {
+            b.linkHref = 'https://www.google.com/maps/search/?api=1&query=Stundwiller,+Alsacia,+Francia';
+            b.linkKind = 'maps';
+          }
+        }
+
+        // Apply town links & insert town subheadings before each map image
+        for (let i = 0; i < ch.blocks.length; i++) {
+          const b = ch.blocks[i];
+          if (b.type === 'image' && b.src) {
+            const town = TOWN_PAIRS_META.find((tm) => b.src.endsWith(tm.mapSrc));
+            if (town) {
+              b.linkHref = town.mapUrl;
+              b.linkKind = 'maps';
+              const prev = ch.blocks[i - 1];
+              if (!prev || !prev.isTownHeading) {
+                ch.blocks.splice(i, 0, {
+                  type: 'heading',
+                  level: 4,
+                  text: town.title,
+                  isTownHeading: true,
+                });
+                i++;
+              }
+            }
+            const townPhoto = TOWN_PAIRS_META.find((tm) => tm.photoSrc && b.src.endsWith(tm.photoSrc));
+            if (townPhoto && !b.linkHref) {
+              b.linkHref = townPhoto.photoUrl;
+              b.linkKind = townPhoto.photoKind;
+            }
+          }
+        }
+
+        // Compact surname crest sizing from PROCEDENCIA DE LOS APELLIDOS onward (up to LOS YEGLER)
+        let inSurnames = false;
+        for (const b of ch.blocks) {
+          if (b.type === 'heading' && /PROCEDENCIA DE LOS APELLIDOS/i.test(b.text || '')) {
+            inSurnames = true;
+            continue;
+          }
+          if (b.type === 'heading' && /LOS YEGLER\. DE LENGNAU/i.test(b.text || '')) {
+            inSurnames = false;
+            continue;
+          }
+          if (inSurnames && b.type === 'image') {
+            b.isCompactCrest = true;
+          }
+        }
       }
     }
 
@@ -778,6 +1013,7 @@ function applyCuratedCorrections(sourceId, chapters) {
 
   for (const ch of chapters) {
     tagPoemsInChapter(ch.blocks);
+    tagGenerationEpigraphs(ch.blocks);
   }
   return chapters;
 }

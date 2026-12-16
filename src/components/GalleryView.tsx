@@ -116,7 +116,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       <h2 className="section-heading">Álbum por Décadas y Recuerdos</h2>
       <p className="section-lead">
         Explora las fotografías familiares por década, evento, persona o lugar.
-        Haz clic en cualquier imagen para verla a tamaño completo, iniciar una
+        Haz clic en cualquier imagen para verla a tamaño ampliado, iniciar una
         presentación o añadir un recuerdo familiar.
       </p>
 
@@ -279,7 +279,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               className="btn-secondary"
               style={{ textDecoration: 'none', padding: '0.45rem 0.9rem', fontSize: '0.88rem' }}
             >
-              Abrir a pantalla completa <ExternalLink size={14} />
+              Abrir en ventana nueva <ExternalLink size={14} />
             </a>
           </div>
           <div className="live-embed-frame">

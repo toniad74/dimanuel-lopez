@@ -159,7 +159,7 @@ export const TributeView: React.FC<TributeViewProps> = ({
               className="btn-secondary"
               style={{ textDecoration: 'none', padding: '0.5rem 1rem', fontSize: '0.9rem' }}
             >
-              Abrir a pantalla completa <ExternalLink size={14} />
+              Abrir en ventana nueva <ExternalLink size={14} />
             </a>
           </div>
         </div>

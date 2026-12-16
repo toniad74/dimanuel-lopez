@@ -39,6 +39,12 @@ interface BookBlock {
   isPoem?: boolean;
   isPoemTitle?: boolean;
   isPoemMeta?: boolean;
+  isGenerationHeading?: boolean;
+  isAncestorPair?: boolean;
+  isTownHeading?: boolean;
+  standalone?: boolean;
+  fullPortrait?: boolean;
+  isCompactCrest?: boolean;
   embedUrl?: string;
   externalUrl?: string;
   title?: string;
@@ -122,7 +128,10 @@ type RenderGroup =
   | { kind: 'nature-divider'; items: BookBlock[] };
 
 function isSmallCrest(img: BookBlock) {
-  return Boolean(img.width && img.height && img.width < 170 && img.height < 170);
+  return Boolean(
+    img.isCompactCrest ||
+      (img.width && img.height && img.width < 170 && img.height < 170)
+  );
 }
 
 function groupBlocksForDisplay(blocks: BookBlock[]): RenderGroup[] {
@@ -138,8 +147,19 @@ function groupBlocksForDisplay(blocks: BookBlock[]): RenderGroup[] {
         }
         continue;
       }
+      if (b.standalone) {
+        groups.push({ kind: 'images', images: [b] });
+        continue;
+      }
       const last = groups[groups.length - 1];
-      if (last && last.kind === 'images' && isSmallCrest(last.images[0]) === isSmallCrest(b)) {
+      const prevStandalone =
+        last && last.kind === 'images' && last.images[last.images.length - 1]?.standalone;
+      if (
+        last &&
+        last.kind === 'images' &&
+        !prevStandalone &&
+        isSmallCrest(last.images[0]) === isSmallCrest(b)
+      ) {
         last.images.push(b);
       } else {
         groups.push({ kind: 'images', images: [b] });
@@ -429,13 +449,13 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
   return (
     <div>
       <span className="section-eyebrow">
-        <BookOpen size={15} /> Libro Interactivo Completo ·{' '}
+        <BookOpen size={15} /> Libro Interactivo ·{' '}
         {totalWordsAllBooks.toLocaleString('es-ES')} palabras
         {totalImagesAllBooks > 0 ? ` · ${totalImagesAllBooks} imágenes` : ''}
       </span>
       <h2 className="section-heading">GENEALOGÍA DE LA FAMILIA DIMANUEL LÓPEZ</h2>
       <p className="section-lead">
-        Todos los textos íntegros, fotografías, documentos, vídeos, audios y
+        Todos los textos, fotografías, documentos, vídeos, audios y
         enlaces originales, organizados en bloques amplios para una lectura
         continua y ordenada.
       </p>
@@ -521,7 +541,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                   className={`pill-btn ${readMode === 'full' ? 'active' : ''}`}
                   onClick={() => setReadMode('full')}
                 >
-                  Tomo completo
+                  Vista continua
                 </button>
               </>
             )}
@@ -610,7 +630,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
 
       {loading && (
         <div className="card-editorial" style={{ textAlign: 'center', padding: '3rem' }}>
-          Cargando tomo completo…
+          Cargando tomo…
         </div>
       )}
 
@@ -803,7 +823,12 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                               {grp.images.map((img, iIdx) => (
                                 <figure
                                   key={iIdx}
-                                  className={smallGroup ? 'book-figure-small' : 'book-figure'}
+                                  className={[
+                                    smallGroup ? 'book-figure-small' : 'book-figure',
+                                    img.fullPortrait ? 'book-figure-full-portrait' : '',
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' ')}
                                   onClick={() => handleImageAction(img, ch.title)}
                                   role="button"
                                   tabIndex={0}
@@ -872,7 +897,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                                     rel="noreferrer"
                                     style={{ fontSize: '0.84rem', fontWeight: 600 }}
                                   >
-                                    Abrir documento a pantalla completa ↗
+                                    Abrir documento en ventana nueva ↗
                                   </a>
                                 </div>
                               )}
@@ -881,7 +906,16 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                         }
                         if (block.type === 'heading') {
                           return (
-                            <h5 key={gIdx} className="book-subheading">
+                            <h5
+                              key={gIdx}
+                              className={[
+                                'book-subheading',
+                                block.isTownHeading ? 'book-town-heading' : '',
+                                block.isGenerationHeading ? 'book-generation-heading' : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' ')}
+                            >
                               {block.text}
                             </h5>
                           );
@@ -892,6 +926,8 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                             block.isPoem ? 'book-poem-line' : '',
                             block.isPoemTitle ? 'book-poem-title' : '',
                             block.isPoemMeta ? 'book-poem-meta' : '',
+                            block.isGenerationHeading ? 'book-generation-heading' : '',
+                            block.isAncestorPair ? 'book-ancestor-pair' : '',
                           ]
                             .filter(Boolean)
                             .join(' ');

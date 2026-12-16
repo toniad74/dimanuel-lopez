@@ -1723,6 +1723,45 @@ button {
   object-fit: contain;
 }
 
+.book-figure-full-portrait img {
+  max-height: 760px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.book-town-heading {
+  font-family: var(--font-serif);
+  font-size: 1.28rem;
+  font-weight: 700;
+  color: var(--accent-burgundy);
+  text-align: center;
+  margin-top: 1.6rem !important;
+  margin-bottom: 0.65rem !important;
+}
+
+.book-generation-heading {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent-burgundy);
+  border-left: 3px solid var(--accent-gold);
+  padding: 0.25rem 0 0.25rem 0.75rem;
+  margin: 1.75rem 0 0.45rem !important;
+  background: rgba(239, 227, 207, 0.32);
+  border-radius: 0 4px 4px 0;
+}
+
+.book-ancestor-pair {
+  font-family: var(--font-serif);
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+  letter-spacing: 0.02em;
+  margin: 0.15rem 0 !important;
+}
+
 .book-poem-line {
   text-align: center;
   font-style: italic;
@@ -2034,10 +2073,11 @@ button {
 }
 
 .book-figure-small img {
-  max-width: 120px;
-  max-height: 120px;
+  max-width: 165px;
+  max-height: 150px;
   width: auto;
   height: auto;
+  object-fit: contain;
   display: block;
 }
 

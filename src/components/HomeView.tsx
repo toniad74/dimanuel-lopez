@@ -63,11 +63,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <h1 className="hero-title">
             Álbum de Familia
             <br />
-            <em>Dimanuel · López</em>
+            <em>Dimanuel López</em>
           </h1>
           <p className="hero-text">
-            La investigación genealógica e histórica de la familia{' '}
-            <strong>Dimanuel · López</strong> —íntegra, sin resúmenes, con
+            Investigación genealógica y biográfica de la familia{' '}
+            <strong>Dimanuel López</strong> —sin resúmenes, con
             todas sus fotografías, vídeos, audios y actas— unida al álbum
             fotográfico familiar de 1939 a 1998.
           </p>
@@ -140,7 +140,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </span>
         <h2 className="section-heading">Los Cuatro Tomos del Libro Familiar</h2>
         <p className="section-lead">
-          Accede directamente a cada volumen completo con índice de capítulos,
+          Accede directamente a cada volumen con índice de capítulos,
           buscador de texto, fotografías ampliables y todos los vídeos y
           documentos enlazados.
         </p>

@@ -20,7 +20,7 @@ export const ABUELA_DEDICATION = {
   title: 'Un recuerdo que permanece siempre con nosotros',
   paragraphs: [
     'Este vídeo reúne imágenes y momentos entrañables dedicados a la abuela, guardados con todo el cariño de la familia para que su sonrisa y su huella sigan presentes generación tras generación.',
-    'Junto a las Bodas de Oro de los abuelos Juan y María, las 430 fotografías del álbum y las semblanzas de Elvira y Mamaloles, compone la memoria viva de la familia Dimanuel · López.',
+    'Junto a las Bodas de Oro de los abuelos Juan y María, las 430 fotografías del álbum y las semblanzas de Elvira y Mamaloles, compone la memoria viva de la familia Dimanuel López.',
   ],
 };
 
@@ -41,7 +41,7 @@ export const EXTERNAL_TREES = [
     url: 'https://www.familysearch.org/es/tree/pedigree/fanchart/G53R-MG9',
   },
   {
-    title: 'Geneanet — Árbol Completo Dimanuel · López',
+    title: 'Geneanet — Árbol Familiar Dimanuel López',
     subtitle: 'Consulta pública de ramas, actas y vínculos familiares',
     url: 'https://gw.geneanet.org/dimanuel_w?lang=es&p=jose&n=dimanuel&oc=0&type=tree',
   },
@@ -110,7 +110,7 @@ export const BIOGRAPHIES: BiographyProfile[] = [
     photoPattern: 'JuanDimanuelYegles|Papa1942|PapaenLanzarote',
     photoQuery: 'Juan',
     sourceUrl: 'https://sites.google.com/view/juan-dimanuel',
-    sourceLabel: 'Leer semblanza completa de Juan Dimanuel',
+    sourceLabel: 'Leer semblanza de Juan Dimanuel',
   },
   {
     id: 'maria-lopez',
@@ -132,7 +132,7 @@ export const BIOGRAPHIES: BiographyProfile[] = [
     photoPattern: '^Mama\\.jpg$|^Mamacon18',
     photoQuery: 'Mamá',
     sourceUrl: 'https://sites.google.com/view/maria-lopez-alvarez',
-    sourceLabel: 'Leer semblanza completa de María López',
+    sourceLabel: 'Leer semblanza de María López',
   },
   {
     id: 'elvira-yegles',
@@ -471,7 +471,7 @@ export const MAP_LOCATIONS = [
     year: '1767–2009',
     x: 34,
     y: 74,
-    description: 'Corazón de la familia Dimanuel · López, las Nuevas Poblaciones de 1767 y las minas de plomo de Los Guindos.',
+    description: 'Corazón de la familia Dimanuel López, las Nuevas Poblaciones de 1767 y las minas de plomo de Los Guindos.',
   },
   {
     id: 'jorairatar',

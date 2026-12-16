@@ -251,7 +251,7 @@ export function App() {
           <button className="brand-btn" onClick={() => navigate('inicio')}>
             <span className="brand-monogram">DL</span>
             <span>
-              <span className="brand-title">Familia Dimanuel · López</span>
+              <span className="brand-title">Familia Dimanuel López</span>
               <span className="brand-sub">Libro Interactivo y Álbum · 1767–2026</span>
             </span>
           </button>
@@ -356,7 +356,7 @@ export function App() {
       </main>
 
       <footer className="site-footer">
-        <strong>Álbum de Familia Dimanuel · López</strong> · Memoria familiar
+        <strong>Álbum de Familia Dimanuel López</strong> · Memoria familiar
         e investigación genealógica.
       </footer>
 
