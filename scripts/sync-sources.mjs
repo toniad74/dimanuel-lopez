@@ -128,7 +128,16 @@ const BIRD_YOUTUBE_IDS = new Set([
   'Wcys62aXfdk',
   'Mx6K311Pi6A',
   '_qPEvrA4Dqg',
+]);
+
+const FLORA_YOUTUBE_IDS = new Set([
   'raIGpwe4T68',
+]);
+
+// Explicitly verified unlinked nature-divider image paths (never blindly infer from neighbors)
+const VERIFIED_UNLINKED_NATURE = new Map([
+  ['./media/book-images/familia-dimanuel/img-098.jpg', 'flora'],
+  ['./media/book-images/familia-dimanuel/img-121.jpg', 'bird'],
 ]);
 
 function decodeEntities(str) {
@@ -190,6 +199,7 @@ function detectNatureDividerRole(href) {
   if (driveMatch && BIRD_DRIVE_IDS.has(driveMatch[1])) return 'bird';
   const ytMatch = href.match(/(?:youtu\.be\/|[?&]v=)([A-Za-z0-9_-]+)/i);
   if (ytMatch && BIRD_YOUTUBE_IDS.has(ytMatch[1])) return 'bird';
+  if (ytMatch && FLORA_YOUTUBE_IDS.has(ytMatch[1])) return 'flora';
   return null;
 }
 
@@ -525,28 +535,22 @@ async function parseGoogleSiteToBook(html, sourceMeta, cookies) {
       return b;
     });
 
-  // Pair unlinked bird paintings (e.g. img-121 next to img-122, or img-041 next to img-040) as nature dividers
-  for (let i = 0; i < cleanBlocks.length; i++) {
-    const cur = cleanBlocks[i];
-    if (cur.type === 'image' && cur.role === 'nature-divider') {
-      const prev = cleanBlocks[i - 1];
-      if (prev && prev.type === 'image' && !prev.role && prev.height > prev.width) {
-        prev.role = 'nature-divider';
-        prev.natureRole = cur.natureRole === 'flora' ? 'bird' : 'flora';
-      }
-      const next = cleanBlocks[i + 1];
-      if (next && next.type === 'image' && !next.role && (next.height > next.width || next.linkKind === 'drive-folder')) {
-        next.role = 'nature-divider';
-        next.natureRole = cur.natureRole === 'bird' ? 'flora' : 'bird';
-      }
+  // Tag ONLY explicitly verified unlinked nature dividers (rockrose img-098 and finch painting img-121)
+  for (const cur of cleanBlocks) {
+    if (cur.type === 'image' && !cur.role && cur.src && VERIFIED_UNLINKED_NATURE.has(cur.src)) {
+      cur.role = 'nature-divider';
+      cur.natureRole = VERIFIED_UNLINKED_NATURE.get(cur.src);
     }
   }
 
-  const finalChapters = buildChaptersForBook(sourceMeta.id, sourceMeta, cleanBlocks);
+  let finalChapters = buildChaptersForBook(sourceMeta.id, sourceMeta, cleanBlocks);
+  finalChapters = applyCuratedCorrections(sourceMeta.id, finalChapters);
 
-  const totalWords = cleanBlocks
+  const visibleBlocks = finalChapters.flatMap((c) => c.blocks);
+  const totalWords = visibleBlocks
     .filter((b) => b.text)
     .reduce((sum, b) => sum + b.text.split(/\s+/).length, 0);
+  const actualImages = visibleBlocks.filter((b) => b.type === 'image').length;
 
   return {
     id: sourceMeta.id,
@@ -557,10 +561,225 @@ async function parseGoogleSiteToBook(html, sourceMeta, cookies) {
     url: sourceMeta.url,
     syncedAt: new Date().toISOString(),
     wordCount: totalWords,
-    imageCount: imgStats.saved,
+    imageCount: actualImages || imgStats.saved,
     chapterCount: finalChapters.length,
     chapters: finalChapters,
   };
+}
+
+const POEM_RANGES = [
+  { start: /^De los bellos recuerdos de la infancia$/i, end: /^Remembranza, del poeta carolinense Eulogio Muñoa$/i, metaEnd: true },
+  { start: /^Tomad un poco de jazm[ií]n y rosa\.$/i, end: /^\(De Eulogio Muñoa, 1906-2002\)$/i, metaEnd: true },
+  { start: /^De qu[ée] le sirve al minero$/i, end: /^labra su sepultura\.$/i, metaEnd: false },
+  { start: /^JORNADA MINERA$/i, end: /^\(Guillermo Sena Medina, Estampa de minas\)$/i, metaEnd: true },
+  { start: /^Nac[ií] en un pueblo claro,$/i, end: /^\(De Eulogio Muñoa, poeta carolinense\)$/i, metaEnd: true },
+  { start: /^Yo no maldigo mi suerte porque minero nac[ií]$/i, end: /^yo soy minero\.$/i, metaEnd: false },
+  { start: /^Un hombre quiso llegar$/i, end: /^\(Del poeta Eulogio Muñoa\)$/i, metaEnd: true },
+  { start: /^Todos los d[ií]as viene mi jilguero$/i, end: /^\(De Eulogio Muñoa\)$/i, metaEnd: true },
+  { start: /^No te detengas en mi tumba a llorar\.$/i, end: /^-De M\.E\. Frye-$/i, metaEnd: true },
+  { start: /^Las vueltas que el mundo da,$/i, end: /^Antonio Chac[oó]n-1913$/i, metaEnd: true },
+  { start: /^Tengo sobre la palma de la mano$/i, end: /^\(De Eulogio Muñoa, 1906-2002\)$/i, metaEnd: true },
+  { start: /^Los Reyes del ni[ñn]o pobre$/i, end: /^-de Eulogio Muñoa-$/i, metaEnd: true },
+  { start: /^Manos las de mi madre, tan acariciadoras/i, end: /^-Alfredo Espino-$/i, metaEnd: true },
+  { start: /^Abuela, t[úu] que fuiste el centro$/i, end: /^\(Pablo Neruda\)$/i, metaEnd: true },
+  { start: /^Cruzaron casi un siglo de sombras,$/i, end: /^por una estirpe fuerte que nunca os olvida\.$/i, metaEnd: false },
+];
+
+function tagPoemsInChapter(blocks) {
+  let activeRule = null;
+  for (const b of blocks) {
+    const t = (b.text || '').trim();
+    if (!activeRule && b.type === 'paragraph') {
+      const rule = POEM_RANGES.find((r) => r.start.test(t));
+      if (rule) {
+        activeRule = rule;
+        b.isPoem = true;
+        if (/^(JORNADA MINERA|Los Reyes del ni[ñn]o pobre)$/i.test(t)) {
+          b.isPoemTitle = true;
+        }
+        continue;
+      }
+    }
+    if (activeRule) {
+      if (b.type === 'paragraph') {
+        b.isPoem = true;
+        if (activeRule.end.test(t)) {
+          if (activeRule.metaEnd) b.isPoemMeta = true;
+          activeRule = null;
+        } else if (/^-(Camar[oó]n de la Isla|Carmen Linares)-$/i.test(t)) {
+          b.isPoemMeta = true;
+        }
+      } else {
+        activeRule = null;
+      }
+    }
+  }
+}
+
+function makeBookCrossRef(targetBookId, label) {
+  return {
+    type: 'paragraph',
+    text: label,
+    html: `<a href="#libro/${targetBookId}/1" data-book-link="${targetBookId}">${label}</a>`,
+  };
+}
+
+function applyCuratedCorrections(sourceId, chapters) {
+  if (sourceId === 'familia-dimanuel') {
+    let censosYeglerImg = null;
+
+    // Step A: extract Censos 1804 img-253 from Anexos: Lugares, Rutas... so it moves to Antecedentes Paterna
+    for (const ch of chapters) {
+      if (/Anexos:\s*Lugares, Rutas/i.test(ch.title)) {
+        const idx253 = ch.blocks.findIndex(
+          (b) => b.type === 'image' && b.src?.includes('/img-253.jpg')
+        );
+        if (idx253 >= 0) {
+          censosYeglerImg = ch.blocks.splice(idx253, 1)[0];
+        }
+      }
+    }
+
+    // Step B: remove "Fotos de Familia" chapter (moved to Photo Archive / Álbum)
+    chapters = chapters.filter((ch) => !/^Fotos de Familia$/i.test(ch.title));
+
+    for (const ch of chapters) {
+      // Rewrite two first-person researcher remarks to anonymous third person
+      for (const b of ch.blocks) {
+        if (b.type === 'paragraph' && b.text) {
+          if (/Como ya he dicho anteriormente/i.test(b.text)) {
+            b.text = b.text.replace(/Como ya he dicho anteriormente/gi, 'Como se ha indicado anteriormente');
+            if (b.html) {
+              b.html = b.html.replace(/Como ya he dicho anteriormente/gi, 'Como se ha indicado anteriormente');
+            }
+          }
+          if (/Sobre este apellido no he encontrado/i.test(b.text)) {
+            b.text = b.text.replace(
+              /no he encontrado a[úu]n referencias/gi,
+              'no se han encontrado aún referencias'
+            );
+            if (b.html) {
+              b.html = b.html.replace(
+                /no he encontrado a[úu]n referencias/gi,
+                'no se han encontrado aún referencias'
+              );
+            }
+          }
+        }
+      }
+
+      // Ch Orígenes: remove family color group photo img-018 (moved to Álbum)
+      if (/Or[ií]genes y Territorio de La Carolina/i.test(ch.title)) {
+        ch.blocks = ch.blocks.filter(
+          (b) => !(b.type === 'image' && b.src?.includes('/img-018.jpg'))
+        );
+      }
+
+      // Línea Paterna: remove duplicate semblanzas of Juan Dimanuel and Elvira Yegles + insert Censos 1804 img-253
+      if (/Antecedentes y Ascendientes de la L[ií]nea Paterna/i.test(ch.title)) {
+        const jStart = ch.blocks.findIndex(
+          (b) => b.type === 'paragraph' && /Semblanza de Juan Dimanuel/i.test(b.text || '')
+        );
+        const jEnd = ch.blocks.findIndex(
+          (b) => b.type === 'paragraph' && /^Vivió hasta los 85 años/i.test(b.text || '')
+        );
+        if (jStart >= 0 && jEnd >= jStart) {
+          ch.blocks.splice(
+            jStart,
+            jEnd - jStart + 1,
+            makeBookCrossRef(
+              'juan-dimanuel',
+              '👉 Leer la semblanza completa de Juan Dimanuel Yegles en el Tomo II («De profesión MINERO»).'
+            )
+          );
+        }
+
+        const eStart = ch.blocks.findIndex(
+          (b) => b.type === 'paragraph' && /Semblanza de las abuelas/i.test(b.text || '')
+        );
+        const eEnd = ch.blocks.findIndex(
+          (b) => b.type === 'paragraph' && /^El a[ñn]o delfallecimiento de Elvira/i.test(b.text || '')
+        );
+        if (eStart >= 0 && eEnd >= eStart) {
+          ch.blocks.splice(
+            eStart,
+            eEnd - eStart + 1,
+            makeBookCrossRef(
+              'las-abuelas',
+              '👉 Leer la semblanza completa de Elvira Yegles Durillo en el Tomo IV («Las Abuelas»).'
+            )
+          );
+        }
+
+        if (censosYeglerImg) {
+          const yeglerDocIdx = ch.blocks.findIndex(
+            (b) => b.type === 'paragraph' && /documento de 1796 n[úu]mero cincuenta y tres/i.test(b.text || '')
+          );
+          if (yeglerDocIdx >= 0) {
+            censosYeglerImg.alt = 'Censos de Carboneros (1804) — Miguel Felden y Juan Yegler, suertes n.º 102 y 119';
+            ch.blocks.splice(yeglerDocIdx + 1, 0, censosYeglerImg);
+          } else {
+            ch.blocks.push(censosYeglerImg);
+          }
+        }
+      }
+
+      // Línea Materna: remove population chart img-101 + remove duplicate semblanzas of María López and María Dolores
+      if (/Antecedentes y Ascendientes de la L[ií]nea Materna/i.test(ch.title)) {
+        ch.blocks = ch.blocks.filter(
+          (b) => !(b.type === 'image' && b.src?.includes('/img-101.jpg'))
+        );
+
+        const mStart = ch.blocks.findIndex(
+          (b) => b.type === 'paragraph' && /Semblanza de Mar[ií]a L[oó]pez/i.test(b.text || '')
+        );
+        const mEnd = ch.blocks.findIndex(
+          (b) => b.type === 'paragraph' && /^Esto convierte a La Carolina/i.test(b.text || '')
+        );
+        if (mStart >= 0 && mEnd >= mStart) {
+          ch.blocks.splice(
+            mStart,
+            mEnd - mStart + 1,
+            makeBookCrossRef(
+              'maria-lopez',
+              '👉 Leer la semblanza completa de María López Álvarez en el Tomo III («De profesión SL · Sus Labores»).'
+            )
+          );
+        }
+
+        const dStart = ch.blocks.findIndex(
+          (b) => b.type === 'paragraph' && /Seblanza de las abuelas/i.test(b.text || '')
+        );
+        const dEnd = ch.blocks.findIndex(
+          (b) => b.type === 'paragraph' && /^PARA SABER M[ÁA]S DE LA ABUELA MAR[ÍI]A DOLORES/i.test(b.text || '')
+        );
+        if (dStart >= 0 && dEnd >= dStart) {
+          ch.blocks.splice(
+            dStart,
+            dEnd - dStart + 1,
+            makeBookCrossRef(
+              'las-abuelas',
+              '👉 Leer la semblanza completa de María Dolores Álvarez Gómez («Mamaloles») en el Tomo IV («Las Abuelas»).'
+            )
+          );
+        }
+      }
+
+      // Árbol Genealógico María López: move inline Bodas de Oro video embed out to Photo Archive / Homenaje
+      if (/[ÁA]rbol Geneal[oó]gico y Generaciones de Mar[ií]a L[oó]pez/i.test(ch.title)) {
+        ch.blocks = ch.blocks.filter(
+          (b) => !(b.type === 'embed' && b.embedUrl?.includes('1mOeC_L8C5B7Z-IAlRZT9NYPQt6lv4unA'))
+        );
+      }
+    }
+
+    chapters = chapters.map((ch, idx) => ({ ...ch, id: `cap-${idx + 1}` }));
+  }
+
+  for (const ch of chapters) {
+    tagPoemsInChapter(ch.blocks);
+  }
+  return chapters;
 }
 
 function extractGenealogyStats(plainText) {

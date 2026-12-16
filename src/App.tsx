@@ -267,7 +267,7 @@ export function App() {
               className={`nav-tab ${activeTab === 'libro' ? 'active' : ''}`}
               onClick={() => navigate('libro')}
             >
-              <BookMarked size={16} /> Libro Completo
+              <BookMarked size={16} /> Genealogía
             </button>
             <button
               className={`nav-tab ${activeTab === 'album' ? 'active' : ''}`}
@@ -357,7 +357,7 @@ export function App() {
 
       <footer className="site-footer">
         <strong>Álbum de Familia Dimanuel · López</strong> · Memoria familiar
-        e investigación genealógica de José Dimanuel López.
+        e investigación genealógica.
       </footer>
 
       {/* Floating Scroll-to-Top Button */}

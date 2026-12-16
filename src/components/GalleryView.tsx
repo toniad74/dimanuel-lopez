@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Download, Play, Search, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Download, ExternalLink, Film, Play, Search, X } from 'lucide-react';
 import type { PhotoCategory, PhotoItem, UserNoteMap } from '../types';
 import { DECADES } from '../data/familyHistory';
 
@@ -53,6 +53,8 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   onOpenPhoto,
   onExportNotes,
 }) => {
+  const [showArchiveVideo, setShowArchiveVideo] = useState(false);
+
   const allPeople = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of photos) {
@@ -228,6 +230,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
         </div>
 
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button
+            className={showArchiveVideo ? 'btn-primary' : 'btn-secondary'}
+            onClick={() => setShowArchiveVideo((v) => !v)}
+          >
+            <Film size={15} /> {showArchiveVideo ? 'Ocultar vídeo Bodas de Oro' : 'Vídeo Bodas de Oro (1997)'}
+          </button>
           {notesCount > 0 && (
             <button className="btn-secondary" onClick={onExportNotes}>
               <Download size={15} /> Exportar {notesCount} notas
@@ -243,6 +251,47 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
           )}
         </div>
       </div>
+
+      {showArchiveVideo && (
+        <div className="card-editorial" style={{ marginBottom: '1.5rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.6rem',
+              marginBottom: '0.85rem',
+            }}
+          >
+            <div>
+              <strong style={{ fontSize: '1.1rem' }}>
+                Vídeo: Bodas de Oro — Juan Dimanuel y María López (1947–1997)
+              </strong>
+              <div style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
+                Archivo audiovisual familiar integrado en el Álbum Fotográfico
+              </div>
+            </div>
+            <a
+              href="https://drive.google.com/file/d/1mOeC_L8C5B7Z-IAlRZT9NYPQt6lv4unA/view"
+              target="_blank"
+              rel="noreferrer"
+              className="btn-secondary"
+              style={{ textDecoration: 'none', padding: '0.45rem 0.9rem', fontSize: '0.88rem' }}
+            >
+              Abrir a pantalla completa <ExternalLink size={14} />
+            </a>
+          </div>
+          <div className="live-embed-frame">
+            <iframe
+              src="https://drive.google.com/file/d/1mOeC_L8C5B7Z-IAlRZT9NYPQt6lv4unA/preview"
+              title="Bodas de Oro — Juan y María (1947–1997)"
+              allow="autoplay; fullscreen"
+              allowFullScreen
+            />
+          </div>
+        </div>
+      )}
 
       {/* Photo Grid */}
       {filtered.length === 0 ? (

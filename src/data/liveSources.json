@@ -1,5 +1,5 @@
 {
-  "lastSyncedAt": "2026-12-16T07:28:54.461Z",
+  "lastSyncedAt": "2026-12-16T09:26:37.959Z",
   "stats": {
     "surnames": "10",
     "people": "152",
@@ -15,11 +15,11 @@
       "url": "https://sites.google.com/view/familia-dimanuel",
       "description": "La investigación íntegra: 15 generaciones, colonización de Sierra Morena (1767), minería de La Carolina, estudio completo de apellidos, fotografías históricas y enlaces a las actas.",
       "status": "ok",
-      "contentHash": "01de50bbe0a3",
+      "contentHash": "db4b7819abaf",
       "changedSinceLastSync": true,
-      "wordCount": 51498,
-      "imageCount": 280,
-      "chapterCount": 12,
+      "wordCount": 48954,
+      "imageCount": 257,
+      "chapterCount": 11,
       "bookFile": "./data/books/familia-dimanuel.json"
     },
     {
@@ -32,7 +32,7 @@
       "status": "ok",
       "contentHash": "738cb66493e6",
       "changedSinceLastSync": false,
-      "wordCount": 11778,
+      "wordCount": 11749,
       "imageCount": 35,
       "chapterCount": 2,
       "bookFile": "./data/books/juan-dimanuel.json"

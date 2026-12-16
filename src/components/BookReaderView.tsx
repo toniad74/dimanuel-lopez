@@ -36,6 +36,9 @@ interface BookBlock {
   linkKind?: string;
   role?: 'nature-divider';
   natureRole?: 'bird' | 'flora';
+  isPoem?: boolean;
+  isPoemTitle?: boolean;
+  isPoemMeta?: boolean;
   embedUrl?: string;
   externalUrl?: string;
   title?: string;
@@ -391,6 +394,13 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
   const handleRichTextClick = (e: React.MouseEvent<HTMLElement>) => {
     const anchor = (e.target as HTMLElement).closest('a') as HTMLAnchorElement | null;
     if (!anchor) return;
+    const bookId = anchor.getAttribute('data-book-link') as BookId | null;
+    if (bookId) {
+      e.preventDefault();
+      onSelectBook(bookId, 0);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     const href = anchor.getAttribute('href') || '';
     const kind = anchor.getAttribute('data-kind') || '';
     const label = anchor.textContent?.trim() || 'Recurso multimedia';
@@ -423,11 +433,11 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
         {totalWordsAllBooks.toLocaleString('es-ES')} palabras
         {totalImagesAllBooks > 0 ? ` · ${totalImagesAllBooks} imágenes` : ''}
       </span>
-      <h2 className="section-heading">La Obra Completa — Familia Dimanuel · López</h2>
+      <h2 className="section-heading">GENEALOGÍA DE LA FAMILIA DIMANUEL LÓPEZ</h2>
       <p className="section-lead">
         Todos los textos íntegros, fotografías, documentos, vídeos, audios y
-        enlaces recopilados por <strong>José Dimanuel López</strong>,
-        organizados en bloques amplios para una lectura continua y ordenada.
+        enlaces originales, organizados en bloques amplios para una lectura
+        continua y ordenada.
       </p>
 
       {/* 4 Volumes Selector */}
@@ -762,9 +772,14 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                               <div className="nature-divider-caption">
                                 <Feather size={14} />{' '}
                                 <span>
-                                  <strong>Aves y flora del entorno</strong> — separador
-                                  entre bloques · pulsa sobre las miniaturas para ver su
-                                  ficha o canto
+                                  <strong>
+                                    {grp.items.length === 1
+                                      ? grp.items[0].natureRole === 'bird'
+                                        ? 'Ave del entorno'
+                                        : 'Flora del entorno'
+                                      : 'Aves y flora del entorno'}
+                                  </strong>{' '}
+                                  — separador entre bloques · pulsa sobre las miniaturas para ver su ficha o canto
                                 </span>
                               </div>
                             </aside>
@@ -872,10 +887,18 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                           );
                         }
                         if (block.type === 'paragraph') {
+                          const pClasses = [
+                            'book-paragraph',
+                            block.isPoem ? 'book-poem-line' : '',
+                            block.isPoemTitle ? 'book-poem-title' : '',
+                            block.isPoemMeta ? 'book-poem-meta' : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ');
                           return (
                             <p
                               key={gIdx}
-                              className="book-paragraph"
+                              className={pClasses}
                               dangerouslySetInnerHTML={{
                                 __html: block.html || block.text || '',
                               }}

@@ -66,8 +66,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <em>Dimanuel · López</em>
           </h1>
           <p className="hero-text">
-            La obra completa de investigación genealógica y biográfica de{' '}
-            <strong>José Dimanuel López</strong> —íntegra, sin resúmenes, con
+            La investigación genealógica e histórica de la familia{' '}
+            <strong>Dimanuel · López</strong> —íntegra, sin resúmenes, con
             todas sus fotografías, vídeos, audios y actas— unida al álbum
             fotográfico familiar de 1939 a 1998.
           </p>
@@ -77,7 +77,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               className="btn-primary"
               onClick={() => onOpenBook('familia-dimanuel')}
             >
-              <BookMarked size={18} /> Leer el Libro Completo (4 Tomos)
+              <BookMarked size={18} /> Leer la Genealogía (4 Tomos)
             </button>
             <button
               className="btn-secondary"
@@ -136,7 +136,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* The 4 Unabridged Volumes (replaces redundant summary cards) */}
       <section style={{ marginBottom: '3rem' }}>
         <span className="section-eyebrow">
-          <BookMarked size={15} /> La Obra Íntegra (sin resúmenes)
+          <BookMarked size={15} /> Genealogía de la Familia Dimanuel López
         </span>
         <h2 className="section-heading">Los Cuatro Tomos del Libro Familiar</h2>
         <p className="section-lead">

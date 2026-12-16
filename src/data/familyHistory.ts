@@ -20,7 +20,7 @@ export const ABUELA_DEDICATION = {
   title: 'Un recuerdo que permanece siempre con nosotros',
   paragraphs: [
     'Este vídeo reúne imágenes y momentos entrañables dedicados a la abuela, guardados con todo el cariño de la familia para que su sonrisa y su huella sigan presentes generación tras generación.',
-    'Junto a las Bodas de Oro de los abuelos Juan y María, las 409 fotografías del álbum y las semblanzas de Elvira y Mamaloles, compone la memoria viva de la familia Dimanuel · López.',
+    'Junto a las Bodas de Oro de los abuelos Juan y María, las 430 fotografías del álbum y las semblanzas de Elvira y Mamaloles, compone la memoria viva de la familia Dimanuel · López.',
   ],
 };
 
@@ -232,7 +232,7 @@ export const TIMELINE_MILESTONES: TimelineMilestone[] = [
     title: 'Seis décadas en fotografía familiar',
     place: 'La Carolina · Andalucía · Valencia · Madrid · Barcelona · Lanzarote',
     branch: 'Álbum Familiar',
-    summary: '409 fotografías que retratan a los abuelos, hijos, nietos, bodas, comuniones y viajes.',
+    summary: '430 fotografías que retratan a los abuelos, hijos, nietos, bodas, comuniones y viajes.',
     details:
       'Desde los retratos de los años 40 de Severa Gómez, Elvira Yegles Durillo, Mamaloles y Juan Dimanuel hasta las celebraciones familiares, las Bodas de Oro (1997) y las nuevas generaciones.',
   },
@@ -407,7 +407,7 @@ export const ANCESTOR_TREE: AncestorNode[] = [
     branch: 'union',
     years: 'Casados 18/10/1947 · Bodas de Oro 1997',
     origin: 'Las Navas de Tolosa y La Carolina (Jaén)',
-    note: 'Minero y Vigilante en Los Guindos y madre de entrega infinita. Formaron una gran familia de 12 hijos cuyas vivencias llenan estas 409 fotografías.',
+    note: 'Minero y Vigilante en Los Guindos y madre de entrega infinita. Formaron una gran familia de 12 hijos cuyas vivencias llenan estas 430 fotografías.',
     photoQuery: 'Juan',
   },
 
@@ -419,7 +419,7 @@ export const ANCESTOR_TREE: AncestorNode[] = [
     generation: 5,
     branch: 'union',
     years: 'Décadas 1949–1998',
-    note: 'Protagonistas de las comuniones de los 50, las ferias de los 60, las bodas de los 70 y los viajes a Valencia y Lanzarote. José Dimanuel López es el autor de toda la investigación genealógica.',
+    note: 'Protagonistas de las comuniones de los 50, las ferias de los 60, las bodas de los 70 y los viajes a Valencia y Lanzarote.',
     photoQuery: 'Hermanos',
   },
 
