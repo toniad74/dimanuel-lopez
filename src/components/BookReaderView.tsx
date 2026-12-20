@@ -115,10 +115,10 @@ function toSlidesEmbed(url: string): string | null {
 }
 
 function matchInternalBook(url: string): BookId | null {
-  if (/sites\.google\.com\/view\/juan-dimanuel/i.test(url)) return 'juan-dimanuel';
-  if (/sites\.google\.com\/view\/maria-lopez-alvarez/i.test(url)) return 'maria-lopez';
-  if (/sites\.google\.com\/view\/las-abuelas/i.test(url)) return 'las-abuelas';
-  if (/sites\.google\.com\/view\/familia-dimanuel/i.test(url)) return 'familia-dimanuel';
+  if (/sites\.google\.com\/view\/juan-dimanuel|familia-dimanuel-lopez\.blogspot\.com\/.*minero-de-profesion/i.test(url)) return 'juan-dimanuel';
+  if (/sites\.google\.com\/view\/maria-lopez-alvarez|familia-dimanuel-lopez\.blogspot\.com\/.*de-profesion-sus-labores/i.test(url)) return 'maria-lopez';
+  if (/sites\.google\.com\/view\/las-abuelas|familia-dimanuel-lopez\.blogspot\.com\/.*las-abuelas/i.test(url)) return 'las-abuelas';
+  if (/sites\.google\.com\/view\/familia-dimanuel|familia-dimanuel-lopez\.blogspot\.com/i.test(url)) return 'familia-dimanuel';
   return null;
 }
 

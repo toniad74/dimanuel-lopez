@@ -29,7 +29,7 @@ export const EXTERNAL_TREES = [
   {
     title: 'Sitio Genealógico Principal — Familia Dimanuel López',
     subtitle: '646 apellidos · 1.154 personas · Hasta 15 generaciones',
-    url: 'https://sites.google.com/view/familia-dimanuel',
+    url: 'https://familia-dimanuel-lopez.blogspot.com/',
   },
   {
     title: 'FamilySearch — Árbol en abanico de Juan Dimanuel Yegles',
@@ -110,7 +110,7 @@ export const BIOGRAPHIES: BiographyProfile[] = [
     quote: '«De profesión: Minero» — 9 km al alba hacia Los Guindos, toda una vida de entrega por sus doce hijos.',
     photoPattern: 'JuanDimanuelYegles|Papa1942|PapaenLanzarote',
     photoQuery: 'Juan',
-    sourceUrl: 'https://sites.google.com/view/juan-dimanuel',
+    sourceUrl: 'https://familia-dimanuel-lopez.blogspot.com/2026/11/minero-de-profesion.html',
     sourceLabel: 'Leer semblanza de Juan Dimanuel',
   },
   {
@@ -132,7 +132,7 @@ export const BIOGRAPHIES: BiographyProfile[] = [
     quote: '«De profesión: Sus Labores» — Una vida entera convertida en hogar, mesa puesta y cariño incondicional.',
     photoPattern: '^Mama\\.jpg$|^Mamacon18',
     photoQuery: 'Mamá',
-    sourceUrl: 'https://sites.google.com/view/maria-lopez-alvarez',
+    sourceUrl: 'https://familia-dimanuel-lopez.blogspot.com/2026/11/de-profesion-sus-labores.html',
     sourceLabel: 'Leer semblanza de María López',
   },
   {
@@ -154,7 +154,7 @@ export const BIOGRAPHIES: BiographyProfile[] = [
     quote: 'La caracola sobre la cómoda para oír el mar y las galletas con forma de patitos.',
     photoPattern: 'Abuela Elvira Yegles|Abuela Elvira Yeles',
     photoQuery: 'Elvira Yegles',
-    sourceUrl: 'https://sites.google.com/view/las-abuelas/inicio',
+    sourceUrl: 'https://familia-dimanuel-lopez.blogspot.com/2026/11/las-abuelas-elvira-yegler-y-maria.html',
     sourceLabel: 'Leer semblanza de Las Abuelas',
   },
   {
@@ -177,7 +177,7 @@ export const BIOGRAPHIES: BiographyProfile[] = [
     quote: '«Anda, coge una» — Fuerza, ingenio y dulzura desde Guarromán hasta Alemania y El Centenillo.',
     photoPattern: 'Abuela Mamaloles|Mamaloles1960|Mamaloles\\.jpg',
     photoQuery: 'Mamaloles',
-    sourceUrl: 'https://sites.google.com/view/las-abuelas/inicio',
+    sourceUrl: 'https://familia-dimanuel-lopez.blogspot.com/2026/11/las-abuelas-elvira-yegler-y-maria.html',
     sourceLabel: 'Leer semblanza de Las Abuelas',
   },
 ];
