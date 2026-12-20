@@ -7380,5 +7380,143 @@
     "height": 667,
     "src": "./media/photos/2020/jose-luis-y-elvira-dimanuel-campo.jpg",
     "thumb": "./media/thumbs/2020/jose-luis-y-elvira-dimanuel-campo.jpg"
+  },
+  {
+    "id": "2020__elvira-dimanuel-y-familiar-en-mesa-2020",
+    "title": "Elvira Dimanuel en reunión familiar (I)",
+    "originalFilename": "elvira-dimanuel-y-familiar-en-mesa-2020.jpg",
+    "decade": "2020",
+    "category": "Retratos y Familia",
+    "year": 2020,
+    "people": [
+      "Elvira Dimanuel"
+    ],
+    "places": [],
+    "orientation": "landscape",
+    "width": 1600,
+    "height": 1200,
+    "src": "./media/photos/2020/elvira-dimanuel-y-familiar-en-mesa-2020.jpg",
+    "thumb": "./media/thumbs/2020/elvira-dimanuel-y-familiar-en-mesa-2020.jpg"
+  },
+  {
+    "id": "2020__comida-familiar-paella-2020",
+    "title": "Comida familiar alrededor de la mesa (2020)",
+    "originalFilename": "comida-familiar-paella-2020.jpg",
+    "decade": "2020",
+    "category": "Retratos y Familia",
+    "year": 2020,
+    "people": [
+      "Elvira Dimanuel"
+    ],
+    "places": [],
+    "orientation": "landscape",
+    "width": 1600,
+    "height": 1200,
+    "src": "./media/photos/2020/comida-familiar-paella-2020.jpg",
+    "thumb": "./media/thumbs/2020/comida-familiar-paella-2020.jpg"
+  },
+  {
+    "id": "2020__jose-luis-y-elvira-dimanuel-paseo-2020",
+    "title": "José Luis y Elvira Dimanuel de paseo en familia",
+    "originalFilename": "jose-luis-y-elvira-dimanuel-paseo-2020.jpg",
+    "decade": "2020",
+    "category": "Retratos y Familia",
+    "year": 2020,
+    "people": [
+      "José Luis",
+      "Elvira Dimanuel"
+    ],
+    "places": [],
+    "orientation": "landscape",
+    "width": 1600,
+    "height": 1200,
+    "src": "./media/photos/2020/jose-luis-y-elvira-dimanuel-paseo-2020.jpg",
+    "thumb": "./media/thumbs/2020/jose-luis-y-elvira-dimanuel-paseo-2020.jpg"
+  },
+  {
+    "id": "2020__elvira-dimanuel-en-callejon-andaluz-2020",
+    "title": "Elvira Dimanuel en callejón típico",
+    "originalFilename": "elvira-dimanuel-en-callejon-andaluz-2020.jpg",
+    "decade": "2020",
+    "category": "Retratos y Familia",
+    "year": 2020,
+    "people": [
+      "Elvira Dimanuel"
+    ],
+    "places": [],
+    "orientation": "portrait",
+    "width": 900,
+    "height": 1600,
+    "src": "./media/photos/2020/elvira-dimanuel-en-callejon-andaluz-2020.jpg",
+    "thumb": "./media/thumbs/2020/elvira-dimanuel-en-callejon-andaluz-2020.jpg"
+  },
+  {
+    "id": "2020__gran-reunion-familiar-exterior-2020",
+    "title": "Gran encuentro familiar en grupo (años 2020)",
+    "originalFilename": "gran-reunion-familiar-exterior-2020.jpg",
+    "decade": "2020",
+    "category": "Retratos y Familia",
+    "year": 2020,
+    "people": [
+      "Elvira Dimanuel"
+    ],
+    "places": [],
+    "orientation": "landscape",
+    "width": 2000,
+    "height": 898,
+    "src": "./media/photos/2020/gran-reunion-familiar-exterior-2020.jpg",
+    "thumb": "./media/thumbs/2020/gran-reunion-familiar-exterior-2020.jpg"
+  },
+  {
+    "id": "2020__almuerzo-en-familia-2020",
+    "title": "Almuerzo familiar en restaurante (años 2020)",
+    "originalFilename": "almuerzo-en-familia-2020.jpg",
+    "decade": "2020",
+    "category": "Retratos y Familia",
+    "year": 2020,
+    "people": [
+      "Elvira Dimanuel"
+    ],
+    "places": [],
+    "orientation": "portrait",
+    "width": 1204,
+    "height": 1600,
+    "src": "./media/photos/2020/almuerzo-en-familia-2020.jpg",
+    "thumb": "./media/thumbs/2020/almuerzo-en-familia-2020.jpg"
+  },
+  {
+    "id": "2020__jose-luis-y-elvira-dimanuel-torre-del-oro-sevilla",
+    "title": "José Luis y Elvira Dimanuel junto a la Torre del Oro (Sevilla)",
+    "originalFilename": "jose-luis-y-elvira-dimanuel-torre-del-oro-sevilla.jpg",
+    "decade": "2020",
+    "category": "Retratos y Familia",
+    "year": 2020,
+    "people": [
+      "José Luis",
+      "Elvira Dimanuel"
+    ],
+    "places": [
+      "Sevilla"
+    ],
+    "orientation": "portrait",
+    "width": 1200,
+    "height": 1600,
+    "src": "./media/photos/2020/jose-luis-y-elvira-dimanuel-torre-del-oro-sevilla.jpg",
+    "thumb": "./media/thumbs/2020/jose-luis-y-elvira-dimanuel-torre-del-oro-sevilla.jpg"
+  },
+  {
+    "id": "2020__celebracion-familiar-mesa-2020",
+    "title": "Celebración familiar en salón (años 2020)",
+    "originalFilename": "celebracion-familiar-mesa-2020.jpg",
+    "decade": "2020",
+    "category": "Retratos y Familia",
+    "year": 2020,
+    "people": [],
+    "places": [],
+    "orientation": "portrait",
+    "width": 1200,
+    "height": 1600,
+    "src": "./media/photos/2020/celebracion-familiar-mesa-2020.jpg",
+    "thumb": "./media/thumbs/2020/celebracion-familiar-mesa-2020.jpg"
   }
 ]

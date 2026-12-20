@@ -21,7 +21,7 @@ export const ABUELA_DEDICATION = {
   title: 'Un recuerdo que permanece siempre con nosotros',
   paragraphs: [
     'Este vídeo reúne imágenes y momentos entrañables dedicados a la abuela, guardados con todo el cariño de la familia para que su sonrisa y su huella sigan presentes generación tras generación.',
-    'Junto a las Bodas de Oro de los abuelos Juan y María, las 432 fotografías del álbum y las semblanzas de Elvira y Mamaloles, compone la memoria viva de la familia Dimanuel López.',
+    'Junto a las Bodas de Oro de los abuelos Juan y María, las 440 fotografías del álbum y las semblanzas de Elvira y Mamaloles, compone la memoria viva de la familia Dimanuel López.',
   ],
 };
 
@@ -233,7 +233,7 @@ export const TIMELINE_MILESTONES: TimelineMilestone[] = [
     title: 'Más de ocho décadas en fotografía familiar',
     place: 'La Carolina · Andalucía · Valencia · Madrid · Barcelona · Lanzarote',
     branch: 'Álbum Familiar',
-    summary: '432 fotografías que retratan a los abuelos, hijos, nietos, bodas, comuniones y viajes.',
+    summary: '440 fotografías que retratan a los abuelos, hijos, nietos, bodas, comuniones y viajes.',
     details:
       'Desde los retratos de los años 40 de Severa Gómez, Elvira Yegles Durillo, Mamaloles y Juan Dimanuel hasta las celebraciones familiares, las Bodas de Oro (1997) y las imágenes actuales de los años 2020.',
   },
@@ -408,7 +408,7 @@ export const ANCESTOR_TREE: AncestorNode[] = [
     branch: 'union',
     years: 'Casados 18/10/1947 · Bodas de Oro 1997',
     origin: 'Las Navas de Tolosa y La Carolina (Jaén)',
-    note: 'Minero y Vigilante en Los Guindos y madre de entrega infinita. Formaron una gran familia de 12 hijos cuyas vivencias llenan estas 432 fotografías.',
+    note: 'Minero y Vigilante en Los Guindos y madre de entrega infinita. Formaron una gran familia de 12 hijos cuyas vivencias llenan estas 440 fotografías.',
     photoQuery: 'Juan',
   },
 
