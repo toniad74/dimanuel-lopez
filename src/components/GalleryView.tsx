@@ -112,7 +112,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
 
   return (
     <div>
-      <span className="section-eyebrow">Archivo Fotográfico · 1939–1998</span>
+      <span className="section-eyebrow">Archivo Fotográfico · 1939–Actualidad</span>
       <h2 className="section-heading">Álbum por Décadas y Recuerdos</h2>
       <p className="section-lead">
         Explora las fotografías familiares por década, evento, persona o lugar.

@@ -69,7 +69,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             Investigación genealógica y biográfica de la familia{' '}
             <strong>Dimanuel López</strong> —sin resúmenes, con
             todas sus fotografías, vídeos, audios y actas— unida al álbum
-            fotográfico familiar de 1939 a 1998.
+            fotográfico familiar desde 1939 hasta la actualidad.
           </p>
 
           <div className="hero-actions">
@@ -183,7 +183,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* Decades Showcase */}
       <section>
         <span className="section-eyebrow">
-          <BookOpen size={15} /> Archivo Fotográfico · 1939–1998
+          <BookOpen size={15} /> Archivo Fotográfico · 1939–Actualidad
         </span>
         <h2 className="section-heading">Álbum por Décadas</h2>
         <p className="section-lead">

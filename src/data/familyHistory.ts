@@ -13,6 +13,7 @@ export const DECADES = [
   { id: '1969-1978', label: '1969–1978', subtitle: 'Años de celebraciones y viajes' },
   { id: '1979-1988', label: '1979–1988', subtitle: 'Nuevas generaciones' },
   { id: '1989-1998', label: '1989–1998', subtitle: 'Recuerdos recientes y viajes' },
+  { id: '2020', label: 'Década 2020', subtitle: 'Recuerdos actuales en familia' },
 ] as const;
 
 export const ABUELA_DEDICATION = {
@@ -20,7 +21,7 @@ export const ABUELA_DEDICATION = {
   title: 'Un recuerdo que permanece siempre con nosotros',
   paragraphs: [
     'Este vídeo reúne imágenes y momentos entrañables dedicados a la abuela, guardados con todo el cariño de la familia para que su sonrisa y su huella sigan presentes generación tras generación.',
-    'Junto a las Bodas de Oro de los abuelos Juan y María, las 430 fotografías del álbum y las semblanzas de Elvira y Mamaloles, compone la memoria viva de la familia Dimanuel López.',
+    'Junto a las Bodas de Oro de los abuelos Juan y María, las 432 fotografías del álbum y las semblanzas de Elvira y Mamaloles, compone la memoria viva de la familia Dimanuel López.',
   ],
 };
 
@@ -228,13 +229,13 @@ export const TIMELINE_MILESTONES: TimelineMilestone[] = [
       'En 1923 casan en La Carolina los bisabuelos Ramón López Martínez y Mamaloles (15 feb.) y Mateo Martín Dimanuel Avi y Elvira Yegles Durillo (14 jul.). Veinticuatro años después, sus hijos Juan Dimanuel Yegles y María López Álvarez forman la gran familia de 12 hijos que protagoniza este álbum.',
   },
   {
-    year: '1939–1998',
-    title: 'Seis décadas en fotografía familiar',
+    year: '1939–Actualidad',
+    title: 'Más de ocho décadas en fotografía familiar',
     place: 'La Carolina · Andalucía · Valencia · Madrid · Barcelona · Lanzarote',
     branch: 'Álbum Familiar',
-    summary: '430 fotografías que retratan a los abuelos, hijos, nietos, bodas, comuniones y viajes.',
+    summary: '432 fotografías que retratan a los abuelos, hijos, nietos, bodas, comuniones y viajes.',
     details:
-      'Desde los retratos de los años 40 de Severa Gómez, Elvira Yegles Durillo, Mamaloles y Juan Dimanuel hasta las celebraciones familiares, las Bodas de Oro (1997) y las nuevas generaciones.',
+      'Desde los retratos de los años 40 de Severa Gómez, Elvira Yegles Durillo, Mamaloles y Juan Dimanuel hasta las celebraciones familiares, las Bodas de Oro (1997) y las imágenes actuales de los años 2020.',
   },
 ];
 
@@ -407,7 +408,7 @@ export const ANCESTOR_TREE: AncestorNode[] = [
     branch: 'union',
     years: 'Casados 18/10/1947 · Bodas de Oro 1997',
     origin: 'Las Navas de Tolosa y La Carolina (Jaén)',
-    note: 'Minero y Vigilante en Los Guindos y madre de entrega infinita. Formaron una gran familia de 12 hijos cuyas vivencias llenan estas 430 fotografías.',
+    note: 'Minero y Vigilante en Los Guindos y madre de entrega infinita. Formaron una gran familia de 12 hijos cuyas vivencias llenan estas 432 fotografías.',
     photoQuery: 'Juan',
   },
 

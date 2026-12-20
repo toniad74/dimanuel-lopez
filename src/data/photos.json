@@ -7342,5 +7342,43 @@
     "height": 1735,
     "src": "./media/photos/1939-1948/elvira-yegles-restaurada-3.jpg",
     "thumb": "./media/thumbs/1939-1948/elvira-yegles-restaurada-3.jpg"
+  },
+  {
+    "id": "2020__jose-luis-y-elvira-dimanuel-sevilla",
+    "title": "José Luis y Elvira Dimanuel — Sevilla",
+    "originalFilename": "jose-luis-y-elvira-dimanuel-sevilla.jpg",
+    "decade": "2020",
+    "category": "Retratos y Familia",
+    "year": 2020,
+    "people": [
+      "José Luis",
+      "Elvira Dimanuel"
+    ],
+    "places": [
+      "Sevilla"
+    ],
+    "orientation": "portrait",
+    "width": 656,
+    "height": 670,
+    "src": "./media/photos/2020/jose-luis-y-elvira-dimanuel-sevilla.jpg",
+    "thumb": "./media/thumbs/2020/jose-luis-y-elvira-dimanuel-sevilla.jpg"
+  },
+  {
+    "id": "2020__jose-luis-y-elvira-dimanuel-campo",
+    "title": "José Luis y Elvira Dimanuel — Día de campo",
+    "originalFilename": "jose-luis-y-elvira-dimanuel-campo.jpg",
+    "decade": "2020",
+    "category": "Retratos y Familia",
+    "year": 2020,
+    "people": [
+      "José Luis",
+      "Elvira Dimanuel"
+    ],
+    "places": [],
+    "orientation": "landscape",
+    "width": 1182,
+    "height": 667,
+    "src": "./media/photos/2020/jose-luis-y-elvira-dimanuel-campo.jpg",
+    "thumb": "./media/thumbs/2020/jose-luis-y-elvira-dimanuel-campo.jpg"
   }
 ]
