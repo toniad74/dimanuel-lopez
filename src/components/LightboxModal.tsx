@@ -174,7 +174,23 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
             </button>
           )}
 
-          <ZoomPanImage src={photo.src} alt={editTitle} />
+          {photo.mediaType === 'video' ? (
+            <video
+              key={photo.id}
+              src={photo.src}
+              controls
+              autoPlay
+              playsInline
+              style={{
+                maxWidth: '100%',
+                maxHeight: '100%',
+                borderRadius: '6px',
+                background: '#000',
+              }}
+            />
+          ) : (
+            <ZoomPanImage src={photo.src} alt={editTitle} />
+          )}
 
           {photos.length > 1 && (
             <button

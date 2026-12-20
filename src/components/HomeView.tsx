@@ -36,9 +36,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const decadeCovers = DECADES.map((d) => {
     const decPhotos = photos.filter((p) => p.decade === d.id);
+    const decImages = decPhotos.filter((p) => p.mediaType !== 'video');
     const cover =
-      decPhotos.find((p) => p.orientation === 'landscape') ||
-      decPhotos[0] ||
+      decImages.find((p) => p.orientation === 'landscape') ||
+      decImages[0] ||
       null;
     return {
       ...d,

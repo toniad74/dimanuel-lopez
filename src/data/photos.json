@@ -7518,5 +7518,24 @@
     "height": 1600,
     "src": "./media/photos/2020/celebracion-familiar-mesa-2020.jpg",
     "thumb": "./media/thumbs/2020/celebracion-familiar-mesa-2020.jpg"
+  },
+  {
+    "id": "2020__bautizo-juan-raquel-dimanuel-2022",
+    "title": "Bautizo de Juan, hijo de Raquel Dimanuel (15-10-2022)",
+    "originalFilename": "Bautizo Juan, hijo de Raquel Dimanuel 15-10-2022.mp4",
+    "decade": "2020",
+    "category": "Bautizos",
+    "year": 2022,
+    "people": [
+      "Raquel",
+      "Juan"
+    ],
+    "places": [],
+    "orientation": "portrait",
+    "width": 478,
+    "height": 850,
+    "src": "./media/video/bautizo-juan-raquel-2022.mp4",
+    "thumb": "./media/video/bautizo-juan-raquel-2022.mp4",
+    "mediaType": "video"
   }
 ]

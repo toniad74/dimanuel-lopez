@@ -320,14 +320,50 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                   if (e.key === 'Enter') onOpenPhoto(photo, filtered, false);
                 }}
               >
-                <div className="photo-thumb-wrap">
-                  <img
-                    src={photo.thumb}
-                    alt={title}
-                    loading="lazy"
-                    width={photo.width}
-                    height={photo.height}
-                  />
+                <div className="photo-thumb-wrap" style={{ position: 'relative' }}>
+                  {photo.mediaType === 'video' ? (
+                    <>
+                      <video
+                        src={`${photo.src}#t=0.5`}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        style={{
+                          width: '100%',
+                          height: 'auto',
+                          display: 'block',
+                          borderRadius: '3px',
+                          background: '#16120e',
+                        }}
+                      />
+                      <span
+                        style={{
+                          position: 'absolute',
+                          bottom: '8px',
+                          right: '8px',
+                          background: 'rgba(20, 15, 11, 0.82)',
+                          color: '#f5e6c8',
+                          padding: '3px 8px',
+                          borderRadius: '999px',
+                          fontSize: '0.74rem',
+                          fontWeight: 600,
+                          letterSpacing: '0.03em',
+                          border: '1px solid rgba(200, 159, 101, 0.45)',
+                          pointerEvents: 'none',
+                        }}
+                      >
+                        ▶ Vídeo
+                      </span>
+                    </>
+                  ) : (
+                    <img
+                      src={photo.thumb}
+                      alt={title}
+                      loading="lazy"
+                      width={photo.width}
+                      height={photo.height}
+                    />
+                  )}
                 </div>
                 <div className="photo-card-meta">
                   <div className="photo-card-title">{title}</div>
@@ -335,6 +371,9 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                     <span className="mini-tag gold">
                       {photo.year ? photo.year : photo.decade}
                     </span>
+                    {photo.mediaType === 'video' && (
+                      <span className="mini-tag">🎬 Vídeo</span>
+                    )}
                     {photo.category !== 'Retratos y Familia' && (
                       <span className="mini-tag">{photo.category}</span>
                     )}

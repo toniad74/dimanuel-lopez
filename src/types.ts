@@ -14,6 +14,7 @@ export interface PhotoItem {
   height: number;
   src: string;
   thumb: string;
+  mediaType?: 'image' | 'video';
 }
 
 export interface TimelineMilestone {
