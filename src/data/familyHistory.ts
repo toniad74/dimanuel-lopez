@@ -44,7 +44,7 @@ export const EXTERNAL_TREES = [
   {
     title: 'Geneanet — Árbol Familiar Dimanuel López',
     subtitle: 'Consulta pública de ramas, actas y vínculos familiares',
-    url: 'https://gw.geneanet.org/dimanuel_w?lang=es&p=jose&n=dimanuel&oc=0&type=tree',
+    url: 'https://gw.geneanet.org/dimanuel?lang=es&m=SEARCH&search_type=OR&fast=true&surname=dimanuel&exact_surname_prefix=on&first_name=&exact_first_name_prefix=on&event_birth=on&event_bapt=on&event_marriage=on&event_death=on&event_burial=on&event_other_events=on',
   },
 ];
 
