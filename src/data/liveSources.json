@@ -1,5 +1,5 @@
 {
-  "lastSyncedAt": "2026-12-23T19:20:40.472Z",
+  "lastSyncedAt": "2026-12-23T19:39:07.589Z",
   "stats": {
     "surnames": "10",
     "people": "152",
@@ -15,9 +15,9 @@
       "url": "https://familia-dimanuel-lopez.blogspot.com/",
       "description": "15 generaciones, colonización de Sierra Morena (1767), minería de La Carolina, estudio de apellidos, fotografías históricas y enlaces a las actas.",
       "status": "ok",
-      "contentHash": "d4c988518190",
+      "contentHash": "cc93c917de9a",
       "changedSinceLastSync": true,
-      "wordCount": 56032,
+      "wordCount": 57006,
       "imageCount": 258,
       "chapterCount": 11,
       "bookFile": "./data/books/familia-dimanuel.json"
