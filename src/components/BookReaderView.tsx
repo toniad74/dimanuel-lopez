@@ -171,6 +171,65 @@ function groupBlocksForDisplay(blocks: BookBlock[]): RenderGroup[] {
   return groups;
 }
 
+function canonicalGeneration(text: string): { key: string; label: string } | null {
+  const t = text.trim();
+  if (/\bDODECABUELOS\b|^12[ªa]?\s+Generaci[oó]n\b/i.test(t)) return { key: 'gen12', label: '12ª Gen. · Dodecabuelos' };
+  if (/\bTRIDECABUELOS\b|^13[ªa]?\s+Generaci[oó]n\b/i.test(t)) return { key: 'gen13', label: '13ª Gen. · Tridecabuelos' };
+  if (/\bTETRADECABUELOS\b|^14[ªa]?\s+Generaci[oó]n\b/i.test(t)) return { key: 'gen14', label: '14ª Gen. · Tetradecabuelos' };
+  if (/\bPENTADECABUELOS\b|^15[ªa]?\s+Generaci[oó]n\b/i.test(t)) return { key: 'gen15', label: '15ª Gen. · Pentadecabuelos' };
+  if (/\bDECABUELOS\b/i.test(t)) return { key: 'decabuelos', label: 'Decabuelos · 12ª Gen.' };
+  if (/\bENEABUELOS\b/i.test(t)) return { key: 'eneabuelos', label: 'Eneabuelos · 11ª Gen.' };
+  if (/\bOCTABUELOS\b/i.test(t)) return { key: 'octabuelos', label: 'Octabuelos · 10ª Gen.' };
+  if (/\bHEPTABUELOS\b/i.test(t)) return { key: 'heptabuelos', label: 'Heptabuelos · 9ª Gen.' };
+  if (/\bHEXABUELOS\b/i.test(t)) return { key: 'hexabuelos', label: 'Hexabuelos · 8ª Gen.' };
+  if (/\bPENTABUELOS\b/i.test(t)) return { key: 'pentabuelos', label: 'Pentabuelos · 7ª Gen.' };
+  if (/\bTRASTATARABUELOS\b/i.test(t)) return { key: 'trastatarabuelos', label: 'Trastatarabuelos · 6ª Gen.' };
+  if (/\bTATARABUELOS\b/i.test(t)) return { key: 'tatarabuelos', label: 'Tatarabuelos · 5ª Gen.' };
+  if (/\bBISABUELOS\b/i.test(t)) return { key: 'bisabuelos', label: 'Bisabuelos · 4ª Gen.' };
+  if (/\bABUELOS\b/i.test(t)) return { key: 'abuelos', label: 'Abuelos · 3ª Gen.' };
+  return null;
+}
+
+function buildGenerationJumpIndex(
+  chId: string,
+  chTitle: string,
+  groups: RenderGroup[]
+): { id: string; label: string; groupIndex: number }[] {
+  const items: { id: string; label: string; groupIndex: number }[] = [];
+  const seenKeys = new Set<string>();
+
+  if (/^Antecedentes/i.test(chTitle) && groups.length > 0) {
+    items.push({ id: `${chId}-gen-antecedentes`, label: 'Antecedentes', groupIndex: 0 });
+    seenKeys.add('antecedentes');
+  }
+
+  for (let i = 0; i < groups.length; i++) {
+    const g = groups[i];
+    if (g.kind !== 'block') continue;
+    const text = (g.block.text || '').trim();
+
+    if (
+      !seenKeys.has('ascendientes') &&
+      text.length <= 80 &&
+      /^ASCENDIENTES\s+(PATERNOS|MATERNOS)/i.test(text)
+    ) {
+      items.push({ id: `${chId}-gen-ascendientes`, label: 'Ascendientes', groupIndex: i });
+      seenKeys.add('ascendientes');
+      continue;
+    }
+
+    if (g.block.isGenerationHeading) {
+      const match = canonicalGeneration(text);
+      if (match && !seenKeys.has(match.key)) {
+        items.push({ id: `${chId}-gen-${match.key}`, label: match.label, groupIndex: i });
+        seenKeys.add(match.key);
+      }
+    }
+  }
+
+  return items;
+}
+
 function getLinkBadgeLabel(kind?: string): string {
   switch (kind) {
     case 'youtube':
@@ -703,6 +762,10 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
               visibleChapters.map((ch) => {
                 const realIdx = book.chapters.findIndex((c) => c.id === ch.id);
                 const groups = groupBlocksForDisplay(ch.blocks);
+                const jumpItems = buildGenerationJumpIndex(ch.id, ch.title, groups);
+                const anchorMap = new Map<number, string>(
+                  jumpItems.map((it) => [it.groupIndex, it.id])
+                );
                 return (
                   <section key={ch.id} className="book-chapter">
                     <div
@@ -743,12 +806,42 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                     </div>
                     <h4 className="book-chapter-title">{ch.title}</h4>
 
+                    {jumpItems.length >= 4 && (
+                      <nav
+                        className="book-gen-index"
+                        aria-label="Índice rápido por generaciones"
+                      >
+                        <div className="book-gen-index-title">
+                          Índice rápido por generaciones
+                        </div>
+                        <div className="book-gen-index-list">
+                          {jumpItems.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              className="book-gen-pill"
+                              onClick={() => {
+                                const el = document.getElementById(item.id);
+                                if (el) {
+                                  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                }
+                              }}
+                            >
+                              {item.label}
+                            </button>
+                          ))}
+                        </div>
+                      </nav>
+                    )}
+
                     <div className="book-chapter-body">
                       {groups.map((grp, gIdx) => {
+                        const anchorId = anchorMap.get(gIdx);
                         if (grp.kind === 'nature-divider') {
                           return (
                             <aside
                               key={gIdx}
+                              id={anchorId}
                               className="book-nature-divider"
                               aria-label="Separador natural: aves y flora del entorno"
                             >
@@ -812,6 +905,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                           return (
                             <div
                               key={gIdx}
+                              id={anchorId}
                               className={
                                 smallGroup
                                   ? 'book-crest-row'
@@ -908,6 +1002,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                           return (
                             <h5
                               key={gIdx}
+                              id={anchorId}
                               className={[
                                 'book-subheading',
                                 block.isTownHeading ? 'book-town-heading' : '',
@@ -934,6 +1029,7 @@ export const BookReaderView: React.FC<BookReaderViewProps> = ({
                           return (
                             <p
                               key={gIdx}
+                              id={anchorId}
                               className={pClasses}
                               dangerouslySetInnerHTML={{
                                 __html: block.html || block.text || '',

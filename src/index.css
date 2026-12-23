@@ -2026,6 +2026,70 @@ button {
   margin-bottom: 0.65rem !important;
 }
 
+.book-generation-heading,
+.book-subheading,
+[id^="gen-"] {
+  scroll-margin-top: 5.5rem;
+}
+
+.book-gen-index {
+  margin: 1rem 0 1.65rem;
+  padding: 0.95rem 1.1rem;
+  background: rgba(246, 238, 224, 0.72);
+  border: 1px solid rgba(182, 138, 76, 0.35);
+  border-left: 4px solid var(--accent-gold);
+  border-radius: 6px;
+}
+
+.book-gen-index-title {
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--accent-burgundy);
+  margin-bottom: 0.65rem;
+}
+
+.book-gen-index-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.book-gen-pill {
+  appearance: none;
+  border: 1px solid rgba(182, 138, 76, 0.4);
+  background: #fffaf0;
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.35rem 0.72rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  max-width: 100%;
+  text-align: left;
+}
+
+.book-gen-pill:hover,
+.book-gen-pill:focus-visible {
+  background: var(--accent-burgundy);
+  border-color: var(--accent-burgundy);
+  color: #fff9f0;
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .book-gen-index {
+    padding: 0.8rem 0.85rem;
+  }
+  .book-gen-pill {
+    font-size: 0.77rem;
+    padding: 0.3rem 0.6rem;
+  }
+}
+
 .book-generation-heading {
   font-family: var(--font-serif);
   font-size: 1.15rem;
@@ -2037,6 +2101,7 @@ button {
   margin: 1.75rem 0 0.45rem !important;
   background: rgba(239, 227, 207, 0.32);
   border-radius: 0 4px 4px 0;
+  scroll-margin-top: 5.5rem;
 }
 
 .book-ancestor-pair {
